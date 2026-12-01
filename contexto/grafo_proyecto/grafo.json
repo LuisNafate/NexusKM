@@ -215,6 +215,13 @@
       "padre": "operacion",
       "ruta": "scripts/share.ps1",
       "nota": "Serve privado o Funnel público; unshare.ps1 lo retira"
+    },
+    {
+      "id": "instalador",
+      "tipo": "script",
+      "padre": "operacion",
+      "ruta": "instalar.cmd",
+      "nota": "ejecuta scripts/install.ps1"
     }
   ],
   "relaciones": [
@@ -337,6 +344,26 @@
       "desde": "frontend",
       "hacia": "auth",
       "tipo": "CAMBIA_CONTRASENA_VIA"
+    },
+    {
+      "desde": "instalador",
+      "hacia": "compose",
+      "tipo": "LEVANTA"
+    },
+    {
+      "desde": "instalador",
+      "hacia": "deepwiki",
+      "tipo": "ACTIVA_OPCIONAL"
+    },
+    {
+      "desde": "instalador",
+      "hacia": "auth.passwords",
+      "tipo": "EJECUTA_PRIMERA_VEZ"
+    },
+    {
+      "desde": "instalador",
+      "hacia": "tailscale",
+      "tipo": "OFRECE_COMPARTIR"
     }
   ]
 }

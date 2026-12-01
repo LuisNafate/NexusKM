@@ -23,7 +23,16 @@ NexusKM es una aplicación de gestión del conocimiento técnico. Conecta APIs, 
 
 *Captura del servicio local ejecutado el 21 de noviembre de 2026. Inventory API conduce a checkout-service y CHECKOUT; la respuesta combina Neo4j, PostgreSQL y MongoDB.*
 
-## Inicio rápido
+## Instalación en tu organización
+
+Requiere Windows con [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto. [Tailscale](https://tailscale.com/download) es opcional, para que el resto del equipo entre desde su PC.
+
+1. Descarga o clona el repositorio.
+2. Doble clic en **`instalar.cmd`**.
+
+El instalador comprueba requisitos, genera `.env` con secretos aleatorios, levanta las tres bases y la app, ofrece activar deepwiki-open con tu clave de OpenAI, asigna una contraseña propia por persona en `credenciales.local.txt` y ofrece compartir por Tailscale (privado o público). Se puede repetir: conserva datos y contraseñas. Sin preguntas: `scripts/install.ps1 -Share Private -SkipWiki`.
+
+## Inicio rápido (desarrollo)
 
 Requiere Docker Desktop con motor Linux y Compose v2. No requiere Python en el host para ejecutar la aplicación.
 

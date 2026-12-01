@@ -1,4 +1,4 @@
-# Retira el acceso por Tailscale (serve y funnel). Los servicios locales siguen activos.
+﻿# Retira el acceso por Tailscale (serve y funnel). Los servicios locales siguen activos.
 $ErrorActionPreference = 'Stop'
 tailscale funnel reset
 tailscale serve reset

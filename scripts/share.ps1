@@ -1,4 +1,4 @@
-# Publica NexusKM con Tailscale. Sin -Public: solo dispositivos de tu tailnet (uso privado en la organización).
+﻿# Publica NexusKM con Tailscale. Sin -Public: solo dispositivos de tu tailnet (uso privado en la organización).
 # Con -Public: Funnel, URL HTTPS abierta a internet (presentaciones). Requiere haber iniciado sesión con tailscale up.
 param([switch]$Public)
 $ErrorActionPreference = 'Stop'

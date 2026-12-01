@@ -1,6 +1,7 @@
 """Asigna una contraseña aleatoria propia a cada persona activa (o a las indicadas) y la imprime una sola vez.
 
-Uso en la PC anfitriona: docker compose exec app python -m scripts.passwords [PER-001 ...]
+Uso en la PC anfitriona: docker compose exec app python -m scripts.passwords [--first-time] [PER-001 ...]
+--first-time no hace nada si alguna contraseña ya se asignó o cambió (lo usa el instalador al repetirse).
 Entrega cada contraseña en privado; cada persona la cambia después desde la interfaz.
 """
 import secrets
@@ -8,6 +9,13 @@ import sys
 
 from backend.auth import hash_password
 from backend.repositories.relational import audit, connection
+
+
+def already_assigned():
+    with connection() as conn:
+        return bool(conn.execute(
+            "SELECT 1 FROM audit_events WHERE action IN ('CONTRASENA_ASIGNADA','CONTRASENA_CAMBIADA') LIMIT 1"
+        ).fetchone())
 
 
 def reset(person_ids=None):
@@ -29,5 +37,10 @@ def reset(person_ids=None):
 
 
 if __name__ == "__main__":
-    for person_id, (name, password) in reset(sys.argv[1:]).items():
+    args = sys.argv[1:]
+    if "--first-time" in args:
+        args.remove("--first-time")
+        if already_assigned():
+            sys.exit(0)
+    for person_id, (name, password) in reset(args).items():
         print(f"{person_id}\t{name}\t{password}")

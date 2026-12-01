@@ -4,12 +4,12 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.auth import issue_token
 from backend.main import app
 from backend.repositories.document import DocumentRepository
 from backend.repositories.graph import GraphRepository
 from backend.repositories.relational import connection
 from backend.service import NexusService
-from backend.settings import required
 from scripts.bootstrap import bootstrap
 
 
@@ -26,15 +26,11 @@ def client():
 
 @pytest.fixture(scope="session")
 def headers(client):
-    result = {}
-    for number in range(1, 7):
-        person_id = f"PER-{number:03d}"
-        login = client.post("/api/auth/login", json={
-            "person_id": person_id, "password": required("DEMO_PASSWORD"),
-        })
-        assert login.status_code == 200
-        result[person_id] = {"Authorization": "Bearer " + login.json()["access_token"]}
-    return result
+    # tokens firmados directamente: las pruebas no dependen de las contraseñas reales de la instalación
+    return {
+        f"PER-{number:03d}": {"Authorization": "Bearer " + issue_token(f"PER-{number:03d}")}
+        for number in range(1, 7)
+    }
 
 
 @pytest.fixture(scope="session")

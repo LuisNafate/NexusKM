@@ -412,40 +412,49 @@ def test_wiki_import_regenerate_and_export(client, headers, write, created_docum
     assert "## Introducción" in exported.text and "Explica el módulo principal." in exported.text
 
 
-def restore_demo_password(person_id):
+@pytest.fixture
+def temporary_passwords():
+    """Asigna contraseñas temporales y restaura hash y auditoría originales al terminar."""
     from backend.auth import hash_password
-    from backend.settings import required
+    saved = {}
     with connection() as conn:
-        conn.execute("UPDATE people SET password_hash=%s WHERE person_id=%s",
-                     (hash_password(required("DEMO_PASSWORD")), person_id))
+        last_event = conn.execute("SELECT coalesce(max(event_id),0) AS id FROM audit_events").fetchone()["id"]
+    def assign(person_id):
+        password = "Temporal-" + uuid4().hex
+        with connection() as conn:
+            saved.setdefault(person_id, conn.execute(
+                "SELECT password_hash FROM people WHERE person_id=%s", (person_id,)).fetchone()["password_hash"])
+            conn.execute("UPDATE people SET password_hash=%s WHERE person_id=%s", (hash_password(password), person_id))
+        return password
+    yield assign
+    with connection() as conn:
+        for person_id, password_hash in saved.items():
+            conn.execute("UPDATE people SET password_hash=%s WHERE person_id=%s", (password_hash, person_id))
+        conn.execute("""DELETE FROM audit_events WHERE event_id>%s
+                        AND action IN ('CONTRASENA_ASIGNADA','CONTRASENA_CAMBIADA')""", (last_event,))
 
 
-def test_password_change(client, headers):
-    from backend.settings import required
-    demo = required("DEMO_PASSWORD")
+def test_password_change(client, headers, temporary_passwords):
+    current = temporary_passwords("PER-001")
     url = "/api/auth/password"
-    try:
-        assert client.post(url, json={"current_password": "incorrecta", "new_password": "x" * 12},
-                           headers=headers["PER-001"]).status_code == 403
-        assert client.post(url, json={"current_password": demo, "new_password": "corta"},
-                           headers=headers["PER-001"]).status_code == 422
-        new = "Nueva-" + uuid4().hex
-        assert client.post(url, json={"current_password": demo, "new_password": new},
-                           headers=headers["PER-001"]).status_code == 200
-        assert client.post("/api/auth/login", json={"person_id": "PER-001", "password": new}).status_code == 200
-        assert client.post("/api/auth/login", json={"person_id": "PER-001", "password": demo}).status_code == 401
-    finally:
-        restore_demo_password("PER-001")
+    assert client.post(url, json={"current_password": "incorrecta", "new_password": "x" * 12},
+                       headers=headers["PER-001"]).status_code == 403
+    assert client.post(url, json={"current_password": current, "new_password": "corta"},
+                       headers=headers["PER-001"]).status_code == 422
+    new = "Nueva-" + uuid4().hex
+    assert client.post(url, json={"current_password": current, "new_password": new},
+                       headers=headers["PER-001"]).status_code == 200
+    assert client.post("/api/auth/login", json={"person_id": "PER-001", "password": new}).status_code == 200
+    assert client.post("/api/auth/login", json={"person_id": "PER-001", "password": current}).status_code == 401
 
 
-def test_assigned_passwords_are_individual(client):
-    from scripts.passwords import reset
-    try:
-        assigned = reset(["PER-001", "PER-003"])
-        assert set(assigned) == {"PER-001", "PER-003"}
-        assert assigned["PER-001"][1] != assigned["PER-003"][1]
-        login = client.post("/api/auth/login", json={"person_id": "PER-003", "password": assigned["PER-003"][1]})
-        assert login.status_code == 200
-    finally:
-        restore_demo_password("PER-001")
-        restore_demo_password("PER-003")
+def test_assigned_passwords_are_individual(client, temporary_passwords):
+    from scripts.passwords import already_assigned, reset
+    temporary_passwords("PER-001")
+    temporary_passwords("PER-003")
+    assigned = reset(["PER-001", "PER-003"])
+    assert already_assigned()
+    assert set(assigned) == {"PER-001", "PER-003"}
+    assert assigned["PER-001"][1] != assigned["PER-003"][1]
+    login = client.post("/api/auth/login", json={"person_id": "PER-003", "password": assigned["PER-003"][1]})
+    assert login.status_code == 200

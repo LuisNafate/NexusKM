@@ -21,6 +21,9 @@ flowchart TD
   SY -->|proyecta| NJ[(Neo4j)]
   FE[frontend] --> API
   TS[Tailscale<br/>share.ps1] -->|publica solo la app| API
+  INS[instalar.cmd] --> O
+  INS --> TS
+  INS --> PWD
   PWD[passwords.py] -->|contraseña por persona| PG
   O -->|verifica| API
   PW -.se implementa en.-> WK[wiki.py]
@@ -33,6 +36,7 @@ flowchart TD
 
 | Fecha | Cambio | Procedencia |
 | --- | --- | --- |
+| 30 nov 2026 | Nodo instalador (36 nodos, 28 relaciones) | Solicitud del usuario |
 | 30 nov 2026 | Nodos Tailscale y passwords.py (35 nodos, 24 relaciones); propósito: instancia privada por organización | Decisión del usuario |
 | 30 nov 2026 | Se retira el nodo CI (33 nodos, 21 relaciones): no es requisito de la entrega | Decisión del usuario |
 | 30 nov 2026 | Grafo movido a contexto/grafo_proyecto; nodos wiki.py, deepwiki y CI (34 nodos, 22 relaciones); propuesta pasa a IMPLEMENTADA; correcciones de outbox, login y health | Indicación del usuario y corrección de hallazgos |
