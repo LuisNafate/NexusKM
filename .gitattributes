@@ -6,3 +6,5 @@
 *.docx -text
 *.pptx -text
 *.zip -text
+# cmd.exe necesita CRLF para ejecutar el instalador de forma fiable
+*.cmd text eol=crlf
