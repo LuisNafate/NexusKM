@@ -1,6 +1,8 @@
 import hashlib
 import json
-from datetime import datetime, timezone
+import re
+import unicodedata
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
@@ -71,6 +73,33 @@ def content_payload(version_id, document_id, kind, revision, content):
     }
 
 
+def searchable(value):
+    text = unicodedata.normalize("NFKD", value.casefold())
+    return "".join(character for character in text if not unicodedata.combining(character))
+
+
+def insert_document(conn, person, data):
+    if data["owner_id"] != person["person_id"] and person["role"] != "ADMIN":
+        raise DomainError(403, "Puedes crear documentos propios. Administración puede asignar otro propietario.")
+    future_expiration(data["expires_at"])
+    document_id = new_id("DOC")
+    version_id = new_id("VER")
+    payload = content_payload(version_id, document_id, data["kind"], 1, data["content"])
+    conn.execute(
+        """INSERT INTO documents(document_id,title,kind,classification,owner_id,project_id)
+           VALUES (%s,%s,%s,%s,%s,%s)""",
+        (document_id, data["title"], data["kind"], data["classification"], data["owner_id"], data["project_id"]),
+    )
+    conn.execute(
+        """INSERT INTO versions(version_id,document_id,number,state,expires_at)
+           VALUES (%s,%s,%s,'BORRADOR',%s)""",
+        (version_id, document_id, data["number"], data["expires_at"]),
+    )
+    enqueue(conn, document_id, payload)
+    audit(conn, person["person_id"], "DOCUMENTO_CREADO", document_id)
+    return {"document_id": document_id, "version_id": version_id, "revision": 1}
+
+
 class NexusService:
     def __init__(self, documents, graph):
         self.documents = documents
@@ -116,6 +145,53 @@ class NexusService:
             ).fetchall()
         return [row for row in rows if can_read(person, row)]
 
+    def search_documents(self, person, query):
+        rows = self.list_documents(person)
+        terms = re.findall(r"[\w]+", searchable(query))
+        if not terms or not rows:
+            return rows
+        with connection() as conn:
+            candidates = conn.execute(
+                """SELECT v.* FROM versions v JOIN documents d USING(document_id)
+                   WHERE v.document_id=ANY(%s) AND d.active AND (
+                     (v.state='VIGENTE' AND v.expires_at>now()) OR
+                     (v.state IN ('BORRADOR','EN_REVISION') AND (d.owner_id=%s OR %s))
+                   ) ORDER BY v.state='VIGENTE' DESC, v.version_id""",
+                ([row["document_id"] for row in rows], person["person_id"], person["role"] == "ADMIN"),
+            ).fetchall()
+        contents = {
+            record["_id"]: record
+            for record in self.documents.get_many([version["version_id"] for version in candidates])
+        } if candidates else {}
+        by_document = {}
+        for version in candidates:
+            record = contents.get(version["version_id"])
+            if record and record["revision"] == version["content_revision"]:
+                by_document.setdefault(version["document_id"], []).append((version, record["content"]))
+        direct, related = [], []
+        for row in rows:
+            metadata = searchable(" ".join(row[key] for key in ("title", "project", "owner", "kind", "document_id")))
+            if all(term in metadata for term in terms):
+                direct.append(row)
+                continue
+            for version, content in by_document.get(row["document_id"], ()):
+                parts = [content["summary"]]
+                parts.extend(value for section in content["sections"] for value in section.values())
+                for key in ("steps", "endpoints", "threats"):
+                    parts.extend(value for item in content.get(key) or [] for value in item.values())
+                normalized = [searchable(part) for part in parts]
+                if not all(term in metadata or any(term in part for part in normalized) for term in terms):
+                    continue
+                part, match = max(zip(parts, normalized), key=lambda pair: sum(term in pair[1] for term in terms))
+                offset = min(match.index(term) for term in terms if term in match)
+                start = max(0, offset - 40)
+                excerpt = ("…" if start else "") + " ".join(part[start:start + 180].split())
+                if start + 180 < len(part):
+                    excerpt += "…"
+                related.append({**row, "match": {"excerpt": excerpt, "number": version["number"], "state": version["state"]}})
+                break
+        return direct + related
+
     def document_detail(self, person, document_id):
         with connection() as conn:
             document = conn.execute(
@@ -136,27 +212,28 @@ class NexusService:
         return {"document": document, "versions": versions, "sync_pending": pending_count(document_id) > 0}
 
     def create_document(self, person, operation_id, body):
-        def create(conn, data):
-            if data["owner_id"] != person["person_id"] and person["role"] != "ADMIN":
-                raise DomainError(403, "Puedes crear documentos propios. Administración puede asignar otro propietario.")
-            future_expiration(data["expires_at"])
-            document_id = new_id("DOC")
-            version_id = new_id("VER")
-            payload = content_payload(version_id, document_id, data["kind"], 1, data["content"])
-            conn.execute(
-                """INSERT INTO documents(document_id,title,kind,classification,owner_id,project_id)
-                   VALUES (%s,%s,%s,%s,%s,%s)""",
-                (document_id, data["title"], data["kind"], data["classification"], data["owner_id"], data["project_id"]),
-            )
-            conn.execute(
-                """INSERT INTO versions(version_id,document_id,number,state,expires_at)
-                   VALUES (%s,%s,%s,'BORRADOR',%s)""",
-                (version_id, document_id, data["number"], data["expires_at"]),
-            )
-            enqueue(conn, document_id, payload)
-            audit(conn, person["person_id"], "DOCUMENTO_CREADO", document_id)
-            return {"document_id": document_id, "version_id": version_id, "revision": 1}
-        return self.command(person, operation_id, "CREATE_DOCUMENT", body, create)
+        return self.command(person, operation_id, "CREATE_DOCUMENT", body,
+                            lambda conn, data: insert_document(conn, person, data))
+
+    def import_documents(self, person, operation_id, body):
+        def upload(conn, data):
+            if not conn.execute("SELECT 1 FROM projects WHERE project_id=%s AND active", (data["project_id"],)).fetchone():
+                raise DomainError(404, "El proyecto ya no está disponible.")
+            expires = (datetime.now(timezone.utc) + timedelta(days=180)).isoformat()
+            created = []
+            for file in data["files"]:
+                title = file["name"].rsplit(".", 1)[0].strip()
+                first_words = " ".join(file["text"].split())[:250]
+                summary = first_words if len(first_words) >= 10 else f"Archivo: {file['name']}"
+                result = insert_document(conn, person, {
+                    "title": title, "kind": "NOTA", "classification": data["classification"],
+                    "owner_id": person["person_id"], "project_id": data["project_id"],
+                    "number": "1.0", "expires_at": expires,
+                    "content": {"summary": summary, "sections": [{"heading": file["name"][:120], "body": file["text"]}]},
+                })
+                created.append({**result, "title": title})
+            return {"documents": created}
+        return self.command(person, operation_id, "IMPORT_DOCUMENTS", body, upload)
 
     def rename_document(self, person, operation_id, document_id, body):
         def rename(conn, data):

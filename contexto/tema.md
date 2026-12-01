@@ -12,4 +12,6 @@ El inventario técnico y organizacional se carga por scripts. Excepciones, deleg
 
 **Propósito confirmado por el usuario (30 nov 2026):** cada empresa u organización monta su propia instancia privada. Una PC anfitriona corre las bases, la app y deepwiki-open; el resto entra por Tailscale (Serve en privado, Funnel para presentaciones). Se descartó Vercel: la app ya sirve su interfaz y el túnel basta. [Arquitectura y límites](../docs/03-arquitectura.md).
 
-La selección de stack fue una decisión de implementación para completar la tarea autorizada; no se atribuye a una instrucción específica del usuario. Los nombres de integrantes no se han proporcionado.
+La selección de stack fue una decisión de implementación para completar la tarea autorizada y está documentada en el entregable de arquitectura.
+
+El 23 de noviembre de 2026 el usuario identificó al equipo del póster ETEIA: Luvia Magali Hidalgo Garcia, Alix Anahi Montesinos Grajales y Luis Alberto Nafate Hernandez. Confirmó la afiliación a Ingeniería en Tecnologías de la Información e Innovación Digital de la Universidad Politécnica de Chiapas.

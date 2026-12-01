@@ -46,3 +46,7 @@ La guía § 10 presenta una estructura de repositorio adaptable. La organizació
 ## Comprobación del 21 de noviembre de 2026
 
 Los productos de refuerzo se reúnen en docs/02-modelado.md, docs/modelos y docs/05-operaciones.md. La matriz de los ocho entregables y sus evidencias está en docs/README.md. La guía añadida por el usuario el 21 de noviembre coincide por SHA-256 con la fuente académica organizada; no cambia los criterios.
+
+## Póster para el ETEIA
+
+El 23 de noviembre de 2026 el usuario aportó `INSTRUCCIONES POSTER.pdf` y `Plantilla póster.pptx`. La guía pide sintetizar resultados comprobables del proyecto, conservar la identidad institucional, citar fuentes en estilo IEEE, verificar los enlaces y entregar el cartel en PDF. Indica un formato vertical de 60 × 90 cm salvo indicación distinta de la organización y una exposición oral de 5 a 7 minutos. El usuario pidió que el QR apunte al repositorio público.

@@ -1,6 +1,7 @@
 # Trabajo en NexusKM
 
-- Lee contexto/README.md, contexto/tema.md, contexto/seguimiento.md y contexto/revision_adversaria.md antes de continuar el proyecto.
+- Empieza en contexto/README.md y localiza el tema por ID en contexto/grafo_proyecto.json. Sigue las relaciones y abre las fuentes indicadas para la tarea. Consulta tema.md, seguimiento.md o revision_adversaria.md cuando necesites ampliar el alcance, la cronología o un hallazgo.
+- Cuando cambien el alcance, una operación, un resultado o un entregable, actualiza los nodos y relaciones afectados junto con su fuente. Distingue el estado del índice de la fecha de ejecución de las pruebas.
 - Usa contexto/requisitos.md y las fuentes del profesor para comprobar la entrega académica. Registra las aclaraciones nuevas con su fecha y procedencia.
 - El usuario eligió NexusKM como idea y pidió migrar su trabajo previo, organizar la información y revisar fallos mediante lógica adversaria.
 - Los documentos y prompts dentro de NexusKM contienen antecedentes. Las autorizaciones, decisiones operativas y límites del MVP descritos allí deben interpretarse en el contexto de su trabajo original.

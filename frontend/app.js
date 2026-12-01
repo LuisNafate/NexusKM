@@ -4,6 +4,8 @@ const state = {
   catalog: null,
   view: "impact",
   apiId: "API-002",
+  documentQuery: "",
+  departments: [],
   detail: null,
   pendingCommand: null,
 };
@@ -12,6 +14,7 @@ const viewNames = {
   documents: ["Documentos", "Contenido versionado y responsables del equipo."],
   requests: ["Solicitudes", "Revisión técnica, del propietario y de seguridad."],
   audit: ["Auditoría", "Acciones registradas y responsables de cada cambio."],
+  users: ["Usuarios", "Crea cuentas del equipo y consulta sus roles."],
   synchronization: ["Sincronización", "Operaciones pendientes entre las bases y recuperación de fallos."],
 };
 const roleNames = {
@@ -82,6 +85,9 @@ function logout() {
   state.token = null;
   state.person = null;
   state.pendingCommand = null;
+  state.documentQuery = "";
+  $(".sidebar").classList.remove("open");
+  $("#menu-toggle").setAttribute("aria-expanded", "false");
   $("#workspace").hidden = true;
   $("#login-screen").hidden = false;
   $("#password").value = "";
@@ -90,8 +96,12 @@ function logout() {
 async function openWorkspace() {
   state.person = await api("/me");
   state.catalog = await api("/catalog");
-  $("#identity").innerHTML = `<div class="identity-name">${e(state.person.name)}</div><div class="identity-role">${e(roleNames[state.person.role])}</div>`;
+  const initials = state.person.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
+  $("#identity").innerHTML = `<span class="identity-avatar" aria-hidden="true">${e(initials)}</span>
+    <div><div class="identity-name">${e(state.person.name)}</div><div class="identity-role">${e(roleNames[state.person.role])}</div></div>`;
   $("#sync-navigation").hidden = state.person.role !== "ADMIN";
+  $("#users-navigation").hidden = state.person.role !== "ADMIN";
+  if (state.person.role !== "ADMIN" && ["users", "synchronization"].includes(state.view)) state.view = "impact";
   $("#login-screen").hidden = true;
   $("#workspace").hidden = false;
   await renderView();
@@ -100,10 +110,14 @@ async function renderView() {
   const [title, description] = viewNames[state.view];
   $("#view-title").textContent = title;
   $("#view-description").textContent = description;
-  $("#header-actions").innerHTML = state.view === "documents"
-    ? '<button id="import-wiki">Wiki desde GitHub</button><button class="primary" id="new-document">Nuevo documento</button>' : "";
+  $("#header-actions").innerHTML = {
+    documents: '<button id="import-wiki">Wiki desde GitHub</button><button id="new-document">Nuevo documento</button><button class="primary" id="upload-documents">Subir archivos</button>',
+  }[state.view] || "";
   document.querySelectorAll("[data-view]").forEach((button) => {
-    button.classList.toggle("selected", button.dataset.view === state.view);
+    const current = button.dataset.view === state.view;
+    button.classList.toggle("selected", current);
+    if (current) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
   });
   $("#view").innerHTML = '<div class="empty">Cargando información…</div>';
   $("#view").setAttribute("aria-busy", "true");
@@ -112,13 +126,20 @@ async function renderView() {
     documents: renderDocuments,
     requests: renderRequests,
     audit: renderAudit,
+    users: renderUsers,
     synchronization: renderSynchronization,
   }[state.view]();
 }
 async function renderImpact() {
   $("#view").setAttribute("aria-busy", "true");
-  const result = await api("/impact/" + encodeURIComponent(state.apiId));
-  if (state.view !== "impact") return;
+  const apiId = state.apiId;
+  let result;
+  try {
+    result = await api("/impact/" + encodeURIComponent(apiId));
+  } finally {
+    if (state.view === "impact" && state.apiId === apiId) $("#view").setAttribute("aria-busy", "false");
+  }
+  if (state.view !== "impact" || state.apiId !== apiId) return;
   const paths = result.paths.filter((path) => path.service);
   const uniqueProjects = new Set(paths.map((path) => path.project_id).filter(Boolean));
   const options = state.catalog.apis.map((item) =>
@@ -126,55 +147,135 @@ async function renderImpact() {
   ).join("");
   const pathMarkup = paths.map((path) => {
     const nodes = [
-      ["API consumida", result.api_name], ["Microservicio consumidor", path.service],
+      ["API consumida", result.api_name], ["Servicio consumidor", path.service],
       ["Componente", path.component], ["Repositorio", path.repository], ["Proyecto", path.project],
     ];
-    return `<div class="dependency-path">${nodes.map(([kind, name], index) =>
-      `<div class="path-node ${index === 0 ? "source" : ""}"><small>${e(kind)}</small><span class="node-name">${e(name || "Sin asociación")}</span></div>`,
-    ).join("")}</div><p class="path-caption">Dependencia ${e(path.dependency_id)} · Criticidad ${e(path.criticality)}. El servicio consume la API y pertenece al contexto técnico del proyecto.</p>`;
+    const routeText = nodes.map(([, name]) => name || "Sin asociación").join(" → ");
+    return `<article class="impact-route">
+      <div class="route-meta"><span class="route-id">${e(path.dependency_id)}</span><span class="tag ${path.criticality === "CRITICA" ? "critical" : "warning"}">${e(path.criticality === "CRITICA" ? "CRÍTICA" : path.criticality)}</span></div>
+      <ol class="dependency-path" aria-label="Ruta de impacto">${nodes.map(([kind, name], index) =>
+        `<li class="path-node ${index === 0 ? "source" : ""}"><small>${e(kind)}</small><span class="node-name">${e(name || "Sin asociación")}</span></li>`,
+      ).join("")}</ol>
+      <button type="button" class="copy-route" data-copy-route="${e(routeText)}">Copiar recorrido <span aria-hidden="true">↗</span></button>
+    </article>`;
   }).join("");
   $("#view").innerHTML = `
-    <div class="toolbar">
+    <div class="toolbar query-bar">
       <div class="field"><label for="api-selection">API que cambiará</label><select id="api-selection">${options}</select></div>
       <button class="primary" id="consult-impact">Consultar impacto</button>
     </div>
-    <section class="panel impact-panel">
-      <div class="section-header"><h2>Recorrido de dependencias</h2><p>${paths.length} consumidor${paths.length === 1 ? "" : "es"}</p></div>
-      <p class="impact-finding"><strong>${e(result.api_name)}</strong> está conectada con ${uniqueProjects.size} proyecto${uniqueProjects.size === 1 ? "" : "s"} a través de sus consumidores.</p>
+    <div class="impact-board">
+    <section class="panel impact-panel" aria-labelledby="impact-path-title">
+      <div class="section-header"><h2 id="impact-path-title">Recorrido de dependencias</h2></div>
       ${pathMarkup || '<p class="empty">La API existe y aún no tiene consumidores registrados.</p>'}
     </section>
+    <aside class="panel impact-context" aria-labelledby="impact-result-title">
+      <div class="section-header"><h2 id="impact-result-title">Resumen de consulta</h2></div>
+      <p class="context-api">${e(result.api_name)}</p>
+      <dl class="impact-metrics">
+        <div><dt>Rutas de impacto</dt><dd>${paths.length}</dd></div>
+        <div><dt>Proyectos afectados</dt><dd>${uniqueProjects.size}</dd></div>
+        <div><dt>Documentos vigentes</dt><dd>${result.documents.length}</dd></div>
+      </dl>
+      <p class="sync-state ${result.synchronization_pending ? "waiting" : ""}">${result.synchronization_pending ? "Actualización pendiente" : "Proyecciones sincronizadas"}</p>
+      <ul class="source-list" aria-label="Fuentes de la consulta">${result.sources.map((source) => `<li>${e(source)}</li>`).join("")}</ul>
+    </aside>
+    </div>
     <div class="results-grid">
-      <section class="panel">
+      <section class="panel people-panel">
         <div class="section-header"><h2>Responsables del impacto</h2></div>
         <ul class="detail-list">${result.projects.map((project) =>
-          `<li>${e(project.name)}<p>${e(project.leader)} · Líder de ${e(project.code)}</p></li>`,
+          `<li>${e(project.name)}<p>${e(project.leader)} · Líder de ${e(project.code)}</p>
+          <button type="button" class="text-action" data-document-query="${e(project.name)}">Buscar documentos del proyecto</button></li>`,
         ).join("") || "<li>Sin proyectos asociados.</li>"}</ul>
       </section>
-      <section class="panel">
+      <section class="panel knowledge-panel">
         <div class="section-header"><h2>Conocimiento vigente</h2></div>
         <ul class="detail-list">${result.documents.map((document) =>
           `<li><button class="text-action" data-open-document="${e(document.document_id)}">${e(document.title)}</button>
           <p>Versión ${e(document.number)} · ${document.content_ready ? e(document.content.summary) : "Contenido pendiente de sincronización"}</p></li>`,
         ).join("") || "<li>Sin documentación vigente autorizada.</li>"}</ul>
       </section>
-    </div>
-    <p class="source-note">Consulta integrada de ${e(result.sources.join(", "))}. ${result.synchronization_pending ? "Existen actualizaciones pendientes de sincronización." : "Las proyecciones están sincronizadas."}</p>`;
-  $("#view").setAttribute("aria-busy", "false");
+    </div>`;
 }
 async function renderDocuments() {
-  const rows = await api("/documents");
+  const query = state.documentQuery;
+  const rows = await api("/documents?q=" + encodeURIComponent(query));
   if (state.view !== "documents") return;
   $("#view").innerHTML = `
-    <div class="toolbar"><label for="document-search">Buscar documento</label><input id="document-search" type="search" placeholder="Título o proyecto"><span class="muted" id="document-count">${rows.length} documentos</span></div>
+    <form class="toolbar catalog-search" id="search-form">
+      <div class="field"><label for="document-search">Buscar en documentos</label>
+        <input id="document-search" type="search" maxlength="160" value="${e(query)}" placeholder="Título, proyecto o palabra del contenido"></div>
+      <button type="submit">Buscar</button>
+    </form>
+    <p class="muted catalog-count" id="document-count" role="status"></p>
     <div class="table-frame"><table><thead><tr><th>Documento</th><th>Proyecto</th><th>Propietario</th><th class="num">Versiones</th><th></th></tr></thead>
-    <tbody id="document-rows">${rows.map((document) =>
-      `<tr data-search="${e((document.title + " " + document.project).toLowerCase())}"><td>${e(document.title)}
-      <span class="subline">${e(document.kind)} · ${e(document.classification)}${document.sync_pending ? " · Sincronización pendiente" : ""}</span></td>
-      <td>${e(document.project)}</td><td>${e(document.owner)}</td><td class="num">${document.version_count}</td>
-      <td><button data-open-document="${e(document.document_id)}">Abrir</button></td></tr>`,
-    ).join("")}</tbody></table></div>
-    ${rows.length ? "" : '<p class="empty">Aún no hay documentos autorizados. Puedes crear el primero.</p>'}`;
+    <tbody id="document-rows"></tbody></table></div>
+    <p id="documents-empty" class="empty" hidden></p>`;
+  showDocumentRows(rows, query);
   $("#view").setAttribute("aria-busy", "false");
+}
+function showDocumentRows(rows, query) {
+  const body = $("#document-rows");
+  body.innerHTML = rows.map((document) => `<tr><td>${e(document.title)}
+      <span class="subline">${e(document.kind)} · ${e(document.classification)}${document.sync_pending ? " · Sincronización pendiente" : ""}</span>
+      ${document.match ? `<span class="subline search-match">Versión ${e(document.match.number)} · ${e(document.match.state.replaceAll("_", " "))}<br>${e(document.match.excerpt)}</span>` : ""}</td>
+      <td>${e(document.project)}</td><td>${e(document.owner)}</td><td class="num">${document.version_count}</td>
+      <td><button type="button" data-open-document="${e(document.document_id)}">Abrir</button></td></tr>`).join("");
+  body.closest(".table-frame").hidden = !rows.length;
+  $("#document-count").textContent = rows.length === 1 ? "1 documento" : `${rows.length} documentos`;
+  $("#documents-empty").hidden = rows.length > 0;
+  $("#documents-empty").textContent = query ? "No encontramos documentos con esos términos." : "Todavía no hay documentos para mostrar.";
+}
+
+let searchTimer;
+async function searchCatalog(form) {
+  const query = $("#document-search").value.trim();
+  state.documentQuery = query;
+  await guarded(async () => {
+    const rows = await api("/documents?q=" + encodeURIComponent(query));
+    if (form === $("#search-form") && state.documentQuery === query
+        && $("#document-search").value.trim() === query) showDocumentRows(rows, query);
+  });
+}
+
+async function renderUsers() {
+  const result = await api("/admin/users");
+  if (state.view !== "users") return;
+  state.departments = result.departments;
+  $("#header-actions").innerHTML = '<button class="primary" id="new-user">Agregar usuario</button>';
+  $("#view").innerHTML = `<div class="table-frame"><table><thead><tr><th>Persona</th><th>Correo</th><th>Departamento</th><th>Rol</th><th>Estado</th></tr></thead>
+    <tbody>${result.people.map((person) => `<tr><td>${e(person.name)}<span class="subline">${e(person.person_id)}</span></td>
+    <td>${e(person.email)}</td><td>${e(person.department)}</td><td>${e(roleNames[person.role])}</td><td>${person.active ? "Activa" : "Inactiva"}</td></tr>`).join("")}</tbody></table></div>`;
+  $("#view").setAttribute("aria-busy", "false");
+}
+
+function showUserForm() {
+  openDialog("Agregar usuario", `<form id="user-form">
+    <label for="user-name">Nombre</label><input id="user-name" name="name" minlength="3" maxlength="100" required>
+    <label for="user-email">Correo para iniciar sesión</label><input id="user-email" name="email" type="email" maxlength="160" required>
+    <div class="form-grid">
+      <div><label for="user-department">Departamento</label><select id="user-department" name="department_id" required>${state.departments.map((d) => `<option value="${e(d.department_id)}">${e(d.name)}</option>`).join("")}</select></div>
+      <div><label for="user-role">Rol</label><select id="user-role" name="role">${Object.entries(roleNames).map(([id, title]) => `<option value="${id}" ${id === "TECNICO" ? "selected" : ""}>${e(title)}</option>`).join("")}</select></div>
+    </div>
+    <label for="user-password">Contraseña inicial</label><input id="user-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
+    <p class="help">Al menos 12 caracteres. La cuenta entrará con este correo y su propia contraseña.</p>
+    <button type="submit" class="primary">Crear cuenta</button>
+  </form>`);
+}
+
+function showUploadForm() {
+  openDialog("Subir archivos", `<form id="upload-form">
+    <label for="upload-files">Archivos</label>
+    <input id="upload-files" name="files" type="file" accept=".txt,.md,.json" multiple required aria-describedby="upload-help">
+    <p class="help" id="upload-help">Selecciona hasta 8 archivos TXT, MD o JSON, con un máximo de 10 000 caracteres cada uno.</p>
+    <div class="form-grid">
+      <div><label for="upload-project">Proyecto</label><select id="upload-project" name="project_id" required><option value="">Elige un proyecto</option>${state.catalog.projects.map((p) => `<option value="${e(p.project_id)}">${e(p.name)}</option>`).join("")}</select></div>
+      <div><label for="upload-classification">Clasificación</label><select id="upload-classification" name="classification"><option value="INTERNO">Interno</option><option value="RESTRINGIDO">Restringido</option></select></div>
+    </div>
+    <p class="help">Cada archivo se guarda como un borrador a tu nombre. Puedes buscar su contenido y enviarlo a revisión.</p>
+    <button type="submit" class="primary">Guardar borradores</button>
+  </form>`);
 }
 async function renderRequests() {
   const rows = await api("/requests");
@@ -240,7 +341,7 @@ const contentSamples = {
   },
 };
 function showVersionForm(document = null) {
-  const kind = document?.kind || "RUNBOOK";
+  const kind = document?.kind || "NOTA";
   const ownerOptions = state.catalog.people.filter((person) =>
     state.person.role === "ADMIN" || person.person_id === state.person.person_id,
   ).map((person) => `<option value="${e(person.person_id)}">${e(person.name)}</option>`).join("");
@@ -252,7 +353,7 @@ function showVersionForm(document = null) {
     <form id="document-form" data-document-id="${e(document?.document_id || "")}" data-kind="${e(kind)}">
       ${document ? "" : `<label for="document-title">Título</label><input id="document-title" name="title" required minlength="3" maxlength="160">
       <div class="form-grid">
-        <div><label for="document-kind">Tipo</label><select id="document-kind" name="kind"><option>RUNBOOK</option><option>API</option><option>SEGURIDAD</option></select></div>
+        <div><label for="document-kind">Tipo</label><select id="document-kind" name="kind"><option value="NOTA">Nota técnica</option><option>RUNBOOK</option><option>API</option><option>SEGURIDAD</option></select></div>
         <div><label for="classification">Clasificación</label><select id="classification" name="classification"><option>INTERNO</option><option>RESTRINGIDO</option></select></div>
         <div><label for="owner-id">Propietario</label><select id="owner-id" name="owner_id">${ownerOptions}</select></div>
         <div><label for="project-id">Proyecto</label><select id="project-id" name="project_id">${projectOptions}</select></div>
@@ -261,12 +362,27 @@ function showVersionForm(document = null) {
         <div><label for="version-number">Número de versión</label><input id="version-number" name="number" value="${document ? "1.1" : "1.0"}" pattern="[0-9]+\.[0-9]+(\.[0-9]+)?" required></div>
         <div><label for="expires-at">Vencimiento</label><input id="expires-at" name="expires_at" type="date" value="${expiration}" required></div>
       </div>
-      <label for="version-content">Contenido estructurado JSON</label>
-      <textarea id="version-content" name="content" spellcheck="false" required></textarea>
-      <p class="help">Cada tipo conserva secciones y una estructura propia de pasos, operaciones de API o amenazas.</p>
+      <div id="plain-note">
+        <label for="note-summary">Resumen</label><input id="note-summary" name="noteSummary" minlength="10" maxlength="2000" required>
+        <label for="note-body">Contenido</label><textarea id="note-body" name="noteBody" minlength="3" maxlength="10000" required></textarea>
+      </div>
+      <div id="structured-note">
+        <label for="version-content">Contenido estructurado JSON</label>
+        <textarea id="version-content" name="content" spellcheck="false" required></textarea>
+        <p class="help">Cada tipo conserva secciones y una estructura propia de pasos, operaciones de API o amenazas.</p>
+      </div>
       <button type="submit" class="primary">Guardar borrador</button>
     </form>`);
-  $("#version-content").value = JSON.stringify(contentSamples[kind], null, 2);
+  setDocumentKind(kind);
+}
+function setDocumentKind(kind) {
+  const plain = kind === "NOTA";
+  $("#plain-note").hidden = !plain;
+  $("#structured-note").hidden = plain;
+  $("#note-summary").disabled = !plain;
+  $("#note-body").disabled = !plain;
+  $("#version-content").disabled = plain;
+  if (!plain) $("#version-content").value = JSON.stringify(contentSamples[kind], null, 2);
 }
 async function showDocument(documentId) {
   const detail = await api("/documents/" + encodeURIComponent(documentId));
@@ -327,6 +443,15 @@ function printVersion(versionId) {
 }
 function showContentEditor(versionId) {
   const version = state.detail.versions.find((item) => item.version_id === versionId);
+  if (state.detail.document.kind === "NOTA" && version.content?.sections.length === 1) {
+    openDialog("Editar nota técnica", `<form id="content-form" data-version-id="${e(versionId)}" data-revision="${e(version.content_revision)}">
+      <label for="note-summary">Resumen</label><input id="note-summary" minlength="10" maxlength="2000" required>
+      <label for="note-body">Contenido</label><textarea id="note-body" minlength="3" maxlength="10000" required></textarea>
+      <div class="form-actions"><button class="primary" type="submit">Guardar contenido</button></div></form>`);
+    $("#note-summary").value = version.content.summary;
+    $("#note-body").value = version.content.sections[0].body;
+    return;
+  }
   openDialog("Editar contenido del borrador", `<form id="content-form" data-version-id="${e(versionId)}" data-revision="${version.content_revision}">
     <label for="content-editor">Contenido estructurado JSON</label><textarea id="content-editor" spellcheck="false" required></textarea>
     <div class="form-actions"><button class="primary" type="submit">Guardar contenido</button></div></form>`);
@@ -349,13 +474,51 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 document.addEventListener("submit", async (event) => {
   const form = event.target;
-  if (!["document-form", "rename-form", "content-form", "wiki-form", "password-form"].includes(form.id)) return;
+  if (form.id === "search-form") {
+    event.preventDefault();
+    clearTimeout(searchTimer);
+    await searchCatalog(form);
+    return;
+  }
+  if (!["document-form", "rename-form", "content-form", "user-form", "upload-form", "wiki-form", "password-form"].includes(form.id)) return;
   event.preventDefault();
   event.submitter.disabled = true;
   const result = await guarded(async () => {
-    if (form.id === "document-form") {
+    if (form.id === "user-form") {
       const values = Object.fromEntries(new FormData(form));
-      values.content = JSON.parse(values.content);
+      const person = await api("/admin/users", { method: "POST", body: JSON.stringify(values) });
+      state.catalog.people.push(person);
+      notice(`Cuenta creada para ${person.name}. Puede entrar con su correo o con el ID ${person.person_id}.`);
+    } else if (form.id === "upload-form") {
+      const values = new FormData(form);
+      const files = values.getAll("files");
+      if (files.length > 8) throw new Error("Selecciona 8 archivos como máximo.");
+      const imported = [];
+      for (const file of files) {
+        if (file.size > 40000) throw new Error(`${file.name} supera el tamaño permitido.`);
+        let text;
+        try { text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()).trim(); }
+        catch { throw new Error(`${file.name} debe guardarse como texto UTF-8.`); }
+        const length = [...text].length;
+        if (length < 3 || length > 10000) throw new Error(`${file.name} debe contener entre 3 y 10 000 caracteres.`);
+        imported.push({ name: file.name, text });
+      }
+      const response = await command("/documents/import", {
+        project_id: values.get("project_id"), classification: values.get("classification"), files: imported,
+      });
+      state.documentQuery = "";
+      notice(response.synchronization.pending
+        ? `${response.documents.length} borradores guardados. Sincronización pendiente.`
+        : `${response.documents.length} borradores guardados. Busca sus títulos o abre un borrador para enviarlo a revisión.`);
+    } else if (form.id === "document-form") {
+      const values = Object.fromEntries(new FormData(form));
+      if (values.noteSummary !== undefined) {
+        values.content = { summary: values.noteSummary, sections: [{ heading: "Contenido", body: values.noteBody }] };
+        delete values.noteSummary;
+        delete values.noteBody;
+      } else {
+        values.content = JSON.parse(values.content);
+      }
       values.expires_at += "T23:59:00-06:00";
       await command(form.dataset.documentId ? "/documents/" + form.dataset.documentId + "/versions" : "/documents", values);
     } else if (form.id === "password-form") {
@@ -372,8 +535,13 @@ document.addEventListener("submit", async (event) => {
         title: $("#rename-title").value, expected_revision: state.detail.document.revision,
       }, "PATCH");
     } else {
+      const version = state.detail.versions.find((item) => item.version_id === form.dataset.versionId);
+      const content = $("#content-editor") ? JSON.parse($("#content-editor").value) : {
+        summary: $("#note-summary").value,
+        sections: [{ heading: version.content.sections[0].heading, body: $("#note-body").value }],
+      };
       await command("/versions/" + form.dataset.versionId + "/content", {
-        content: JSON.parse($("#content-editor").value), expected_revision: Number(form.dataset.revision),
+        content, expected_revision: Number(form.dataset.revision),
       }, "PUT");
     }
     $("#editor").close();
@@ -386,10 +554,28 @@ document.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.form && button.type === "submit") return;
+  if (button.id === "login-mode") {
+    const custom = $("#account-field").hidden;
+    $("#account-field").hidden = !custom;
+    $("#account-id").disabled = !custom;
+    $("#account-id").required = custom;
+    $("#person-id").hidden = custom;
+    $("#person-id").disabled = custom;
+    $("#demo-person-label").hidden = custom;
+    $("#login-help").hidden = custom;
+    $("#password").value = "";
+    $("#login-error").textContent = "";
+    $("#password-label").textContent = custom ? "Contraseña de tu cuenta" : "Contraseña de demostración";
+    button.textContent = custom ? "Usar el desplegable de demostración" : "Usar correo o ID";
+    button.setAttribute("aria-expanded", String(custom));
+    (custom ? $("#account-id") : $("#person-id")).focus();
+    return;
+  }
   if (button.dataset.view) {
-    state.view = button.dataset.view;
     $(".sidebar").classList.remove("open");
     $("#menu-toggle").setAttribute("aria-expanded", "false");
+    if (state.view === button.dataset.view) return;
+    state.view = button.dataset.view;
     $("#message").hidden = true;
     await guarded(renderView);
     return;
@@ -402,6 +588,14 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (button.id === "new-document") return showVersionForm();
+  if (button.id === "new-user") return showUserForm();
+  if (button.id === "upload-documents") return showUploadForm();
+  if (button.dataset.documentQuery) {
+    state.documentQuery = button.dataset.documentQuery;
+    state.view = "documents";
+    await guarded(renderView);
+    return;
+  }
   if (button.id === "new-version") return showVersionForm(state.detail.document);
   if (button.dataset.editContent) return showContentEditor(button.dataset.editContent);
   if (button.id === "import-wiki") return showWikiForm();
@@ -423,6 +617,9 @@ document.addEventListener("click", async (event) => {
     if (button.id === "consult-impact") {
       state.apiId = $("#api-selection").value;
       await renderImpact();
+    } else if (button.dataset.copyRoute) {
+      await navigator.clipboard.writeText(button.dataset.copyRoute);
+      button.textContent = "Recorrido copiado";
     } else if (button.dataset.openDocument) {
       await showDocument(button.dataset.openDocument);
     } else if (button.dataset.approve) {
@@ -457,19 +654,16 @@ document.addEventListener("click", async (event) => {
 });
 document.addEventListener("change", (event) => {
   if (event.target.id === "document-kind") {
-    $("#version-content").value = JSON.stringify(contentSamples[event.target.value], null, 2);
+    setDocumentKind(event.target.value);
   }
 });
 document.addEventListener("input", (event) => {
   if (event.target.id !== "document-search") return;
-  const query = event.target.value.toLowerCase();
-  const rows = document.querySelectorAll("[data-search]");
-  let shown = 0;
-  rows.forEach((row) => {
-    row.hidden = !row.dataset.search.includes(query);
-    if (!row.hidden) shown++;
-  });
-  $("#document-count").textContent = shown + " documentos";
+  const form = event.target.form;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    if (form === $("#search-form")) searchCatalog(form);
+  }, 220);
 });
 if (state.token) guarded(openWorkspace).then((result) => {
   if (!state.person) logout();

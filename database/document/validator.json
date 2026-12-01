@@ -5,7 +5,7 @@
     "properties": {
       "_id": {"bsonType": "string", "minLength": 3},
       "documentId": {"bsonType": "string", "minLength": 3},
-      "kind": {"enum": ["RUNBOOK", "API", "SEGURIDAD"]},
+      "kind": {"enum": ["RUNBOOK", "API", "SEGURIDAD", "NOTA"]},
       "revision": {"bsonType": ["int", "long"], "minimum": 1},
       "content": {
         "bsonType": "object",
@@ -26,6 +26,7 @@
       }
     },
     "oneOf": [
+      {"properties": {"kind": {"enum": ["NOTA"]}}},
       {
         "properties": {
           "kind": {"enum": ["RUNBOOK"]},

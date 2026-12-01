@@ -42,6 +42,10 @@ Todas las rutas de la tabla llevan prefijo `/api`. UUID indica la cabecera `Idem
 | GET /versions/{id}/export | Bearer | Lectura autorizada; Markdown descargable |
 | POST /wiki/import | repo_url, project_id, document_id opcional, language, UUID | Usuario activo; crea borrador o versión nueva desde deepwiki-open |
 
+La API también expone `GET /admin/users` para listar cuentas y departamentos, y `POST /admin/users` para dar de alta una cuenta con contraseña propia. Ambas requieren rol ADMIN. El correo se normaliza antes de comprobar unicidad. La respuesta contiene el ID y los datos de cuenta, y el alta se registra en auditoría.
+
+`POST /documents/import` recibe un lote de hasta ocho objetos con nombre y texto, un proyecto y la clasificación. Conserva los documentos como notas en borrador y usa `Idempotency-Key` para la operación completa. `GET /documents?q=…` filtra por metadatos y contenido bajo las reglas de lectura de la aplicación.
+
 El reintento administrativo no crea una intención de negocio y no exige UUID. Los comandos de negocio sí lo exigen. Las respuestas de comando incluyen `operation_id`, IDs afectados, `replayed` y `synchronization`.
 
 ## Ejemplo de alta

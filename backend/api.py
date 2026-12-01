@@ -10,9 +10,11 @@ from fastapi.responses import JSONResponse, Response
 from backend.auth import check_password, current_person, hash_password, issue_token
 from backend.errors import DomainError
 from backend.models import (
-    ApprovalInput, ContentUpdate, DocumentInput, Login, RenameDocument, RequestInput, VersionInput, WikiImport, PasswordChange,
+    ApprovalInput, ContentUpdate, DocumentImport, DocumentInput, Login, PasswordChange, RenameDocument,
+    RequestInput, UserInput, VersionInput, WikiImport,
 )
 from backend.repositories.relational import audit, connection
+from backend.service import new_id
 from backend.synchronization import pending_count, process_pending
 from backend.wiki import fetch_wiki, parse_repo_url, to_markdown, wiki_document
 
@@ -26,6 +28,12 @@ login_failures = defaultdict(list)
 
 def service(request: Request):
     return request.app.state.service
+
+
+def administrator(person=Depends(current_person)):
+    if person["role"] != "ADMIN":
+        raise DomainError(403, "Esta operación corresponde a administración.")
+    return person
 
 
 def command_response(result, created=False):
@@ -69,7 +77,7 @@ def login(data: Login, request: Request):
     with connection() as conn:
         person = conn.execute(
             "SELECT * FROM people WHERE (person_id=%s OR email=%s) AND active",
-            (data.person_id, data.person_id),
+            (data.person_id, data.person_id.lower()),
         ).fetchone()
     if not person or not check_password(data.password, person["password_hash"]):
         login_failures[key].append(now)
@@ -116,8 +124,9 @@ def catalog(nexus=Depends(service), person=Depends(current_person)):
 
 
 @router.get("/documents", tags=["Documentos"])
-def documents(nexus=Depends(service), person=Depends(current_person)):
-    return nexus.list_documents(person)
+def documents(q: str = Query(default="", max_length=160),
+              nexus=Depends(service), person=Depends(current_person)):
+    return nexus.search_documents(person, q) if q.strip() else nexus.list_documents(person)
 
 
 @router.get("/documents/{document_id}", tags=["Documentos"])
@@ -131,6 +140,14 @@ def create_document(data: DocumentInput, idempotency_key: UUID = Header(),
     return command_response(
         nexus.create_document(person, idempotency_key, data.model_dump(mode="json", exclude_none=True)), True,
     )
+
+
+@router.post("/documents/import", tags=["Documentos"])
+def upload_documents(data: DocumentImport, idempotency_key: UUID = Header(),
+                     nexus=Depends(service), person=Depends(current_person)):
+    return command_response(nexus.import_documents(
+        person, idempotency_key, data.model_dump(mode="json"),
+    ), True)
 
 
 @router.patch("/documents/{document_id}", tags=["Documentos"])
@@ -199,6 +216,35 @@ def audit_events(person=Depends(current_person)):
                WHERE (%s OR e.actor_id=%s) ORDER BY e.event_id DESC LIMIT 100""",
             (person["role"] in ("ADMIN", "SEGURIDAD"), person["person_id"]),
         ).fetchall()
+
+
+@router.get("/admin/users", tags=["Administración"])
+def users(_admin=Depends(administrator)):
+    with connection() as conn:
+        people = conn.execute(
+            """SELECT p.person_id,p.name,p.email,p.role,p.active,d.name AS department
+               FROM people p JOIN departments d USING(department_id) ORDER BY p.name"""
+        ).fetchall()
+        departments = conn.execute("SELECT department_id,name FROM departments ORDER BY name").fetchall()
+    return {"people": people, "departments": departments}
+
+
+@router.post("/admin/users", status_code=201, tags=["Administración"])
+def create_user(data: UserInput, admin=Depends(administrator)):
+    password_hash = hash_password(data.password.get_secret_value())
+    with connection() as conn:
+        if not conn.execute("SELECT 1 FROM departments WHERE department_id=%s", (data.department_id,)).fetchone():
+            raise DomainError(404, "Departamento inexistente.")
+        person = conn.execute(
+            """INSERT INTO people(person_id,name,email,department_id,role,password_hash)
+               VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (email) DO NOTHING
+               RETURNING person_id,name,email,department_id,role,active""",
+            (new_id("PER"), data.name, data.email.lower(), data.department_id, data.role, password_hash),
+        ).fetchone()
+        if not person:
+            raise DomainError(409, "Ya existe una cuenta con ese correo.")
+        audit(conn, admin["person_id"], "USUARIO_CREADO", person["person_id"], {"role": person["role"]})
+    return person
 
 
 @router.get("/synchronization", tags=["Sincronización"])

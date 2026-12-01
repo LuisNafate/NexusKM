@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8f3">
+  <meta name="description" content="NexusKM conecta las dependencias de software con sus responsables y documentación vigente.">
+  <title>NexusKM · Conocimiento conectado</title>
+  <link rel="icon" type="image/png" href="/static/assets/nexuskm.png">
+  <link rel="stylesheet" href="/static/landing.css">
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NexusKM, inicio"><img src="/static/assets/nexuskm.png" alt="" width="39" height="39">NexusKM</a>
+    <nav aria-label="Navegación de la portada">
+      <a class="section-link" href="#como-funciona">Cómo funciona</a>
+      <a class="action" href="/app">Abrir NexusKM <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Antes de cambiar<br> <em>una API.</em></h1>
+        <p>Descubre qué servicios se afectan, quién responde y qué documentación sigue vigente en una sola consulta.</p>
+        <a class="action" href="/app">Entrar a la aplicación <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <figure class="example" data-ui>
+        <figcaption><span class="example-name">Consulta de impacto</span><span class="example-label">Caso de demostración</span></figcaption>
+        <ol class="route" aria-label="Ruta resumida de Inventory API a Sistema Checkout">
+          <li class="route-source"><span>API</span><strong>Inventory API</strong></li>
+          <li class="route-service"><span>Servicio</span><strong>checkout-service</strong></li>
+          <li class="route-project"><span>Proyecto</span><strong>Sistema Checkout</strong></li>
+        </ol>
+
+        <fieldset class="inspect">
+          <legend>¿Qué quieres consultar?</legend>
+          <div class="choices">
+            <label><input type="radio" name="example" value="dependencies" aria-controls="dependency-response" checked>Dependencias</label>
+            <label><input type="radio" name="example" value="owner" aria-controls="owner-response">Responsable</label>
+            <label><input type="radio" name="example" value="documentation" aria-controls="documentation-response">Documentación</label>
+          </div>
+          <div class="sample-response dependency-response" id="dependency-response">
+            <span class="response-source">Neo4j</span>
+            <strong>Dependencia crítica</strong>
+            <p>checkout-service consume Inventory API. El recorrido lleva al proyecto Sistema Checkout.</p>
+          </div>
+          <div class="sample-response owner-response" id="owner-response">
+            <span class="response-source">PostgreSQL</span>
+            <strong>Ana López</strong>
+            <p>Líder de Sistema Checkout. El registro relacional también determina la versión vigente.</p>
+          </div>
+          <div class="sample-response documentation-response" id="documentation-response">
+            <span class="response-source">MongoDB</span>
+            <strong>Runbook de pagos · v1.0</strong>
+            <p>Contiene el procedimiento de diagnóstico y recuperación del servicio de pagos de Checkout.</p>
+          </div>
+        </fieldset>
+      </figure>
+    </section>
+
+    <section class="explanation wrap" id="como-funciona" aria-labelledby="explanation-title">
+      <div class="section-heading">
+        <h2 id="explanation-title">Tres modelos.<br> Una respuesta.</h2>
+        <p>NexusKM usa identificadores compartidos para reunir las dependencias, sus responsables y el contenido autorizado de la versión vigente.</p>
+      </div>
+      <dl class="model-list">
+        <div>
+          <dt>Neo4j</dt>
+          <dd><strong>¿Qué se afecta?</strong><p>Recorre la dependencia desde la API hasta el proyecto consumidor.</p></dd>
+        </div>
+        <div>
+          <dt>PostgreSQL</dt>
+          <dd><strong>¿Quién responde y qué está aprobado?</strong><p>Resuelve responsables, aprobaciones y vigencia documental.</p></dd>
+        </div>
+        <div>
+          <dt>MongoDB</dt>
+          <dd><strong>¿Qué dice la versión vigente?</strong><p>Entrega el contenido asociado al identificador de esa versión.</p></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="closing wrap" aria-labelledby="closing-title">
+      <div>
+        <h2 id="closing-title">Consulta Inventory API.</h2>
+        <p>Elige una persona de demostración para explorar el caso en el sistema.</p>
+      </div>
+      <a class="action" href="/app">Abrir NexusKM <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/" aria-label="NexusKM, inicio"><img src="/static/assets/nexuskm.png" alt="" width="34" height="34">NexusKM</a>
+    <p>Proyecto académico de la Universidad Politécnica de Chiapas.</p>
+    <a href="https://github.com/LuisNafate/NexusKM">Repositorio <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>
