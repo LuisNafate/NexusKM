@@ -8,6 +8,8 @@ La aplicación implementa alta y consulta de documentos, edición de borrador y 
 
 Se utiliza PostgreSQL como autoridad de gobierno, MongoDB para contenido anidado y Neo4j para dependencias técnicas. Inventory API → checkout-service → componente → repositorio → CHECKOUT es el recorrido central. Los IDs recibidos se reutilizan.
 
-El inventario técnico y organizacional se carga por scripts. Excepciones, delegaciones, escalamiento y ejemplos Confluence/GitHub son extensiones del modelo anterior, no conectores o calendarios automatizados. SSO y operación productiva quedan fuera de la versión académica local. [Arquitectura y límites](../docs/03-arquitectura.md).
+El inventario técnico y organizacional se carga por scripts. Excepciones, delegaciones, escalamiento y ejemplos Confluence/GitHub son extensiones del modelo anterior, no conectores o calendarios automatizados. SSO y operación productiva quedan fuera de la versión académica local.
+
+**Propósito confirmado por el usuario (30 nov 2026):** cada empresa u organización monta su propia instancia privada. Una PC anfitriona corre las bases, la app y deepwiki-open; el resto entra por Tailscale (Serve en privado, Funnel para presentaciones). Se descartó Vercel: la app ya sirve su interfaz y el túnel basta. [Arquitectura y límites](../docs/03-arquitectura.md).
 
 La selección de stack fue una decisión de implementación para completar la tarea autorizada; no se atribuye a una instrucción específica del usuario. Los nombres de integrantes no se han proporcionado.

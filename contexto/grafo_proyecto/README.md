@@ -20,6 +20,8 @@ flowchart TD
   SY -->|proyecta| MG[(MongoDB)]
   SY -->|proyecta| NJ[(Neo4j)]
   FE[frontend] --> API
+  TS[Tailscale<br/>share.ps1] -->|publica solo la app| API
+  PWD[passwords.py] -->|contraseña por persona| PG
   O -->|verifica| API
   PW -.se implementa en.-> WK[wiki.py]
   API --> WK
@@ -31,6 +33,7 @@ flowchart TD
 
 | Fecha | Cambio | Procedencia |
 | --- | --- | --- |
+| 30 nov 2026 | Nodos Tailscale y passwords.py (35 nodos, 24 relaciones); propósito: instancia privada por organización | Decisión del usuario |
 | 30 nov 2026 | Se retira el nodo CI (33 nodos, 21 relaciones): no es requisito de la entrega | Decisión del usuario |
 | 30 nov 2026 | Grafo movido a contexto/grafo_proyecto; nodos wiki.py, deepwiki y CI (34 nodos, 22 relaciones); propuesta pasa a IMPLEMENTADA; correcciones de outbox, login y health | Indicación del usuario y corrección de hallazgos |
 | 30 nov 2026 | Creación del grafo con 31 nodos y 18 relaciones; nodo de la propuesta de wiki de repositorios en estado PROPUESTA | Solicitud del usuario de mantener una jerarquía actualizable |

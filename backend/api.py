@@ -7,12 +7,12 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, Response
 
-from backend.auth import check_password, current_person, issue_token
+from backend.auth import check_password, current_person, hash_password, issue_token
 from backend.errors import DomainError
 from backend.models import (
-    ApprovalInput, ContentUpdate, DocumentInput, Login, RenameDocument, RequestInput, VersionInput, WikiImport,
+    ApprovalInput, ContentUpdate, DocumentInput, Login, RenameDocument, RequestInput, VersionInput, WikiImport, PasswordChange,
 )
-from backend.repositories.relational import connection
+from backend.repositories.relational import audit, connection
 from backend.synchronization import pending_count, process_pending
 from backend.wiki import fetch_wiki, parse_repo_url, to_markdown, wiki_document
 
@@ -81,6 +81,24 @@ def login(data: Login, request: Request):
         "expires_in": 3600,
         "person": {key: person[key] for key in ("person_id", "name", "role", "department_id")},
     }
+
+
+@router.post("/auth/password", tags=["Autenticación"])
+def change_password(data: PasswordChange, person=Depends(current_person)):
+    with connection() as conn:
+        saved = conn.execute(
+            "SELECT password_hash FROM people WHERE person_id=%s FOR UPDATE", (person["person_id"],)
+        ).fetchone()
+        if not check_password(data.current_password, saved["password_hash"]):
+            raise DomainError(403, "La contraseña actual no es correcta.")
+        if data.new_password == data.current_password:
+            raise DomainError(422, "La nueva contraseña debe ser distinta de la actual.")
+        conn.execute(
+            "UPDATE people SET password_hash=%s WHERE person_id=%s",
+            (hash_password(data.new_password), person["person_id"]),
+        )
+        audit(conn, person["person_id"], "CONTRASENA_CAMBIADA", person["person_id"])
+    return {"changed": True}
 
 
 @router.get("/me", tags=["Autenticación"])

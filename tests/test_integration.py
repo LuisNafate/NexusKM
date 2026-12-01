@@ -410,3 +410,42 @@ def test_wiki_import_regenerate_and_export(client, headers, write, created_docum
     assert exported.status_code == 200
     assert exported.headers["content-type"].startswith("text/markdown")
     assert "## Introducción" in exported.text and "Explica el módulo principal." in exported.text
+
+
+def restore_demo_password(person_id):
+    from backend.auth import hash_password
+    from backend.settings import required
+    with connection() as conn:
+        conn.execute("UPDATE people SET password_hash=%s WHERE person_id=%s",
+                     (hash_password(required("DEMO_PASSWORD")), person_id))
+
+
+def test_password_change(client, headers):
+    from backend.settings import required
+    demo = required("DEMO_PASSWORD")
+    url = "/api/auth/password"
+    try:
+        assert client.post(url, json={"current_password": "incorrecta", "new_password": "x" * 12},
+                           headers=headers["PER-001"]).status_code == 403
+        assert client.post(url, json={"current_password": demo, "new_password": "corta"},
+                           headers=headers["PER-001"]).status_code == 422
+        new = "Nueva-" + uuid4().hex
+        assert client.post(url, json={"current_password": demo, "new_password": new},
+                           headers=headers["PER-001"]).status_code == 200
+        assert client.post("/api/auth/login", json={"person_id": "PER-001", "password": new}).status_code == 200
+        assert client.post("/api/auth/login", json={"person_id": "PER-001", "password": demo}).status_code == 401
+    finally:
+        restore_demo_password("PER-001")
+
+
+def test_assigned_passwords_are_individual(client):
+    from scripts.passwords import reset
+    try:
+        assigned = reset(["PER-001", "PER-003"])
+        assert set(assigned) == {"PER-001", "PER-003"}
+        assert assigned["PER-001"][1] != assigned["PER-003"][1]
+        login = client.post("/api/auth/login", json={"person_id": "PER-003", "password": assigned["PER-003"][1]})
+        assert login.status_code == 200
+    finally:
+        restore_demo_password("PER-001")
+        restore_demo_password("PER-003")

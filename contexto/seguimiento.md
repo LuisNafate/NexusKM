@@ -32,6 +32,8 @@
 | 30 nov | Grafo movido a contexto/grafo_proyecto/ | Indicación del usuario |
 | 30 nov | Outbox ya no bloquea otros documentos ante un fallo; login limitado a 5 fallos/15 min; /health con pending_sync | Hallazgos de la revisión del 30 nov, corrección pedida por el usuario |
 | 30 nov | CI descartado: no es requisito de la entrega y scripts/test.ps1 ya verifica | Decisión del usuario |
+| 30 nov | Propósito: instancia privada por organización; acceso por Tailscale (scripts/share.ps1, -Public para Funnel); Vercel descartado | Decisión del usuario |
+| 30 nov | Contraseña propia por persona (scripts/passwords.py) y cambio desde la interfaz | Hallazgo de la revisión de uso multiusuario |
 | 30 nov | Integración deepwiki-open: importar wiki como borrador, regenerar como versión, exportar MD/PDF | Solicitud del usuario |
 
 ## Evidencia actual
@@ -42,7 +44,7 @@ La carga inicial es 63 nodos y 87 relaciones, 3 agregados y 3 documentos SQL. De
 
 Se verificaron claves, rollback, validación documental, constraints, consultas positivas y negativas, permisos, concurrencia, idempotencia, aprobación, publicación y recuperación de un fallo inyectado. Un proyecto Compose separado con volúmenes vacíos reconstruyó las bases y conservó conteos y fechas después del reinicio.
 
-Ejecución actual del 30 de noviembre de 2026: Docker Desktop en Windows, `scripts/start.ps1` y `scripts/test.ps1`; 45 pruebas aprobadas (39 previas y 6 nuevas de outbox, login, health y wiki) en docs/pruebas/evidencias/pytest.xml. `/api/health` devolvió healthy con `pending_sync` 0. El perfil `wiki` de deepwiki-open no se levantó en esta ejecución; la importación se probó con la respuesta de `wiki_cache` simulada.
+Ejecución actual del 30 de noviembre de 2026: Docker Desktop en Windows, `scripts/start.ps1` y `scripts/test.ps1`; 45 pruebas aprobadas (39 previas y 6 nuevas de outbox, login, health y wiki) en docs/pruebas/evidencias/pytest.xml. `/api/health` devolvió healthy con `pending_sync` 0. Segunda ejecución del mismo día tras contraseñas por persona: 47 pruebas aprobadas. Los scripts de Tailscale se validaron solo por sintaxis; no se activó Serve ni Funnel. El perfil `wiki` de deepwiki-open no se levantó en esta ejecución; la importación se probó con la respuesta de `wiki_cache` simulada.
 
 ## Información administrativa por completar
 

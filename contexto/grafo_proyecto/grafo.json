@@ -202,6 +202,19 @@
       "padre": "operacion",
       "ruta": "compose.yaml",
       "nota": "servicio opcional deepwiki-open, perfil wiki"
+    },
+    {
+      "id": "auth.passwords",
+      "tipo": "script",
+      "padre": "operacion",
+      "ruta": "scripts/passwords.py"
+    },
+    {
+      "id": "tailscale",
+      "tipo": "infra",
+      "padre": "operacion",
+      "ruta": "scripts/share.ps1",
+      "nota": "Serve privado o Funnel público; unshare.ps1 lo retira"
     }
   ],
   "relaciones": [
@@ -309,6 +322,21 @@
       "desde": "wiki",
       "hacia": "servicio",
       "tipo": "CREA_BORRADOR_VIA"
+    },
+    {
+      "desde": "auth.passwords",
+      "hacia": "db.postgres",
+      "tipo": "ASIGNA_CONTRASENAS_EN"
+    },
+    {
+      "desde": "tailscale",
+      "hacia": "api",
+      "tipo": "PUBLICA"
+    },
+    {
+      "desde": "frontend",
+      "hacia": "auth",
+      "tipo": "CAMBIA_CONTRASENA_VIA"
     }
   ]
 }

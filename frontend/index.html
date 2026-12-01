@@ -29,9 +29,9 @@
         <option value="PER-001">Ana López · Líder de proyecto</option>
         <option value="PER-004">Miguel Torres · Administración</option>
       </select>
-      <label for="password">Contraseña de demostración</label>
+      <label for="password">Contraseña</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <p class="help">Usa el valor DEMO_PASSWORD de tu archivo de configuración local.</p>
+      <p class="help">Usa la contraseña que te entregó administración. En una instalación nueva es DEMO_PASSWORD del archivo .env.</p>
       <button type="submit" class="primary">Entrar a NexusKM</button>
       <p id="login-error" role="alert" class="error"></p>
     </form>
@@ -49,6 +49,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div id="identity"></div>
+        <button id="change-password">Cambiar contraseña</button>
         <button id="logout">Cambiar de persona</button>
         <a href="/docs" target="_blank" rel="noopener">Contrato de API</a>
       </div>

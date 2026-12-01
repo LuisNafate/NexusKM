@@ -8,7 +8,7 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-23734a?style=flat-square&logo=mongodb&logoColor=white)
 ![Neo4j](https://img.shields.io/badge/Neo4j-5.26-008CC1?style=flat-square&logo=neo4j&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Pruebas](https://img.shields.io/badge/pruebas-45%20aprobadas-23734a?style=flat-square)
+![Pruebas](https://img.shields.io/badge/pruebas-47%20aprobadas-23734a?style=flat-square)
 ![Entrega](https://img.shields.io/badge/entrega-27%20nov%202026-1d5fbf?style=flat-square)
 
 [Inicio rápido](#inicio-rápido) · [Ocho entregables](docs/README.md) · [Informe y presentación](entrega/) · [Modelos](docs/02-modelado.md) · [Pruebas](docs/08-pruebas-y-manual.md)
@@ -53,6 +53,19 @@ El apagado conserva los datos. El script de pruebas pausa la app y la reinicia a
 | Auditoría | Actor, fecha y entidad por comando; alcance según rol |
 | Consistencia | Outbox durable, revisiones, idempotencia y recuperación sin duplicados |
 | Wiki de repositorios | Importa la wiki de un repo de GitHub generada por deepwiki-open como borrador; descarga MD o PDF |
+
+### Compartir con tu organización (Tailscale)
+
+NexusKM está pensado para que cada empresa u organización lo monte en privado en su propia máquina. Con [Tailscale](https://tailscale.com) instalado y `tailscale up` hecho:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/share.ps1          # privado: solo dispositivos de tu tailnet
+powershell -ExecutionPolicy Bypass -File scripts/share.ps1 -Public  # presentación: URL https://...ts.net pública (Funnel)
+powershell -ExecutionPolicy Bypass -File scripts/unshare.ps1        # retirar el acceso
+docker compose exec app python -m scripts.passwords                 # una contraseña propia por persona
+```
+
+Las bases y deepwiki-open nunca se exponen: solo se publica la app. Entrega cada contraseña en privado; cada persona la cambia en **Cambiar contraseña**.
 
 ### Wiki de repositorios (opcional)
 

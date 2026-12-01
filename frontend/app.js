@@ -349,7 +349,7 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 document.addEventListener("submit", async (event) => {
   const form = event.target;
-  if (!["document-form", "rename-form", "content-form", "wiki-form"].includes(form.id)) return;
+  if (!["document-form", "rename-form", "content-form", "wiki-form", "password-form"].includes(form.id)) return;
   event.preventDefault();
   event.submitter.disabled = true;
   const result = await guarded(async () => {
@@ -358,6 +358,11 @@ document.addEventListener("submit", async (event) => {
       values.content = JSON.parse(values.content);
       values.expires_at += "T23:59:00-06:00";
       await command(form.dataset.documentId ? "/documents/" + form.dataset.documentId + "/versions" : "/documents", values);
+    } else if (form.id === "password-form") {
+      await api("/auth/password", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      $("#editor").close();
+      notice("Contraseña actualizada.");
+      return true;
     } else if (form.id === "wiki-form") {
       const values = Object.fromEntries(new FormData(form));
       if (form.dataset.documentId) values.document_id = form.dataset.documentId;
@@ -400,6 +405,13 @@ document.addEventListener("click", async (event) => {
   if (button.id === "new-version") return showVersionForm(state.detail.document);
   if (button.dataset.editContent) return showContentEditor(button.dataset.editContent);
   if (button.id === "import-wiki") return showWikiForm();
+  if (button.id === "change-password") {
+    return openDialog("Cambiar contraseña", `<form id="password-form">
+      <label for="current-password">Contraseña actual</label><input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+      <label for="new-password">Nueva contraseña</label><input id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="12" required>
+      <p class="help">Mínimo 12 caracteres.</p>
+      <div class="form-actions"><button class="primary" type="submit">Guardar contraseña</button></div></form>`);
+  }
   if (button.id === "regenerate-wiki") return showWikiForm(state.detail.document.document_id);
   if (button.dataset.print) return guarded(async () => printVersion(button.dataset.print), "#dialog-error");
   if (button.dataset.exportMd) return guarded(() => downloadMarkdown(button.dataset.exportMd), "#dialog-error");

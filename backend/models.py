@@ -70,3 +70,8 @@ class WikiImport(InputModel):
     project_id: str = Field(min_length=3, max_length=80)
     document_id: str | None = Field(default=None, min_length=3, max_length=80)
     language: Literal["es", "en"] = "es"
+
+
+class PasswordChange(InputModel):
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=12, max_length=200)

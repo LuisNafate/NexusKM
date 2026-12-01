@@ -21,6 +21,7 @@ Todas las rutas de la tabla llevan prefijo `/api`. UUID indica la cabecera `Idem
 | --- | --- | --- |
 | GET /health | Sin cuerpo | Público; 200 tres motores sanos o 503; incluye `pending_sync` |
 | POST /auth/login | person_id, password | Público; 429 tras 5 fallos en 15 min por usuario e IP |
+| POST /auth/password | current_password, new_password (mín. 12) | Usuario activo; audita CONTRASENA_CAMBIADA |
 | GET /me | Bearer | Usuario activo |
 | GET /catalog | Bearer | Usuario activo |
 | GET /documents | Bearer | Filtrado por clasificación |
