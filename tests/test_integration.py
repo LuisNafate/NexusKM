@@ -458,3 +458,19 @@ def test_assigned_passwords_are_individual(client, temporary_passwords):
     assert assigned["PER-001"][1] != assigned["PER-003"][1]
     login = client.post("/api/auth/login", json={"person_id": "PER-003", "password": assigned["PER-003"][1]})
     assert login.status_code == 200
+
+
+def test_missing_wiki_starts_generation(monkeypatch):
+    from backend import wiki
+    calls = []
+    def fake_call(method, path, **kwargs):
+        calls.append((method, path, kwargs))
+        return None if method == "GET" else {"task_id": "t1", "status": "indexing", "created": True}
+    monkeypatch.setattr(wiki, "deepwiki_call", fake_call)
+    monkeypatch.delenv("DEEPWIKI_PROVIDER", raising=False)
+    with pytest.raises(DomainError) as error:
+        wiki.fetch_wiki("demo", "repo", "es")
+    assert error.value.status == 409 and "indexing" in error.value.message
+    task = calls[1][2]["json"]
+    assert calls[1][:2] == ("POST", "/wiki/tasks")
+    assert (task["provider"], task["language"], task["repo_url"]) == ("google", "es", "https://github.com/demo/repo")

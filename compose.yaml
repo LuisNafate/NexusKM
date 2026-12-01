@@ -65,7 +65,7 @@ services:
       TOKEN_SECRET: ${TOKEN_SECRET}
       DEMO_PASSWORD: ${DEMO_PASSWORD}
       DEEPWIKI_URL: ${DEEPWIKI_URL:-http://deepwiki:8001}
-      DEEPWIKI_PUBLIC_URL: http://localhost:${DEEPWIKI_UI_PORT:-53000}
+      DEEPWIKI_PROVIDER: ${DEEPWIKI_PROVIDER:-google}
     ports:
       - "127.0.0.1:${APP_PORT:-58000}:8000"
     depends_on:
@@ -93,6 +93,8 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      # google, openai u ollama; debe corresponder al proveedor de DEEPWIKI_PROVIDER
+      DEEPWIKI_EMBEDDER_TYPE: ${DEEPWIKI_EMBEDDER_TYPE:-google}
     ports:
       - "127.0.0.1:${DEEPWIKI_UI_PORT:-53000}:3000"
     volumes:

@@ -32,17 +32,21 @@ try {
     Write-Step '3/5 Wikis de repositorios (deepwiki-open, opcional)'
     $envPath = Join-Path $projectRoot '.env'
     $envText = [IO.File]::ReadAllText($envPath)
-    $hasKey = $envText -match '(?m)^(OPENAI_API_KEY|GOOGLE_API_KEY|OPENROUTER_API_KEY)=\S+'
+    $hasKey = $envText -match '(?m)^((OPENAI_API_KEY|GOOGLE_API_KEY|OPENROUTER_API_KEY)=\S+|DEEPWIKI_PROVIDER=ollama)'
     if (-not $SkipWiki -and -not $hasKey) {
-        $answer = Read-Host '¿Activar wikis de repositorios? Requiere una clave de OpenAI (s/N)'
-        if ($answer -match '^[sS]') {
-            $key = [Net.NetworkCredential]::new('', (Read-Host 'OPENAI_API_KEY' -AsSecureString)).Password
+        $answer = Read-Host '¿Activar wikis de repositorios? [1] Google Gemini (recomendado)  [2] OpenAI  [Enter] no'
+        $provider = @{ '1' = 'google'; '2' = 'openai' }[$answer]
+        if ($provider) {
+            $variable = if ($provider -eq 'google') { 'GOOGLE_API_KEY' } else { 'OPENAI_API_KEY' }
+            $key = [Net.NetworkCredential]::new('', (Read-Host $variable -AsSecureString)).Password
             if ($key) {
                 $prefix = if ($envText.EndsWith("`n")) { '' } else { "`r`n" }
-                [IO.File]::AppendAllText($envPath, "${prefix}OPENAI_API_KEY=$key`r`n", $utf8)
+                $settings = "$variable=$key`r`nDEEPWIKI_PROVIDER=$provider`r`nDEEPWIKI_EMBEDDER_TYPE=$provider`r`n"
+                [IO.File]::AppendAllText($envPath, $prefix + $settings, $utf8)
                 $hasKey = $true
             }
         }
+        # IA local sin costo: instala Ollama y define DEEPWIKI_PROVIDER=ollama y DEEPWIKI_EMBEDDER_TYPE=ollama en .env.
     }
     if ($hasKey -and -not $SkipWiki) {
         Write-Host 'Construyendo deepwiki-open; puede tardar varios minutos la primera vez.'
@@ -82,7 +86,7 @@ try {
     $portLine = [IO.File]::ReadAllLines($envPath) | Where-Object { $_ -match '^APP_PORT=' } | Select-Object -First 1
     $applicationPort = if ($portLine) { ($portLine -split '=', 2)[1] } else { '58000' }
     Write-Host "`nNexusKM instalado. En esta PC: http://localhost:$applicationPort" -ForegroundColor Green
-    if ($hasKey -and -not $SkipWiki) { Write-Host 'Genera wikis en http://localhost:53000 y luego impórtalas en Documentos.' }
+    if ($hasKey -and -not $SkipWiki) { Write-Host 'Wikis: Documentos > Wiki desde GitHub (también en http://localhost:53000).' }
     Write-Host 'Detener: scripts/stop.ps1 · Retirar acceso: scripts/unshare.ps1'
 } finally {
     Pop-Location

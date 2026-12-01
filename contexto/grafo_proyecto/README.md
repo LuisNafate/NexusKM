@@ -1,6 +1,6 @@
 # Grafo del proyecto
 
-![Estado](https://img.shields.io/badge/grafo-vigente-23734a?style=flat-square) ![Actualizado](https://img.shields.io/badge/actualizado-30%20nov%202026-1d5fbf?style=flat-square)
+![Estado](https://img.shields.io/badge/grafo-vigente-23734a?style=flat-square) ![Actualizado](https://img.shields.io/badge/actualizado-1%20dic%202026-1d5fbf?style=flat-square)
 
 Mapa jerárquico de NexusKM: áreas, módulos, bases y documentos de contexto con sus relaciones. La fuente de verdad es [grafo.json](grafo.json) (`nodos` con `padre` para la jerarquía y `relaciones` para dependencias). Se actualiza en cada cambio que afecte estructura, decisiones o entregables, junto con [contexto/seguimiento.md](../seguimiento.md).
 
@@ -28,7 +28,7 @@ flowchart TD
   O -->|verifica| API
   PW -.se implementa en.-> WK[wiki.py]
   API --> WK
-  WK -->|lee wiki_cache| DW[deepwiki-open<br/>perfil wiki]
+  WK -->|lee caché y solicita generación| DW[deepwiki-open<br/>Google Gemini]
   WK -->|crea borrador| SV
 ```
 
@@ -36,6 +36,7 @@ flowchart TD
 
 | Fecha | Cambio | Procedencia |
 | --- | --- | --- |
+| 1 dic 2026 | deepwiki usa Google Gemini; wiki.py solicita la generación (36 nodos, 28 relaciones) | Decisión del usuario |
 | 30 nov 2026 | Nodo instalador (36 nodos, 28 relaciones) | Solicitud del usuario |
 | 30 nov 2026 | Nodos Tailscale y passwords.py (35 nodos, 24 relaciones); propósito: instancia privada por organización | Decisión del usuario |
 | 30 nov 2026 | Se retira el nodo CI (33 nodos, 21 relaciones): no es requisito de la entrega | Decisión del usuario |

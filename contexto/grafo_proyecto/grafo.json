@@ -1,6 +1,6 @@
 {
   "proyecto": "NexusKM",
-  "actualizado": "2026-11-30",
+  "actualizado": "2026-12-01",
   "regla": "Actualizar este archivo y el historial de contexto/grafo_proyecto/README.md en cada cambio que afecte estructura, decisiones o entregables.",
   "nodos": [
     {
@@ -201,7 +201,7 @@
       "tipo": "infra",
       "padre": "operacion",
       "ruta": "compose.yaml",
-      "nota": "servicio opcional deepwiki-open, perfil wiki"
+      "nota": "servicio opcional deepwiki-open, perfil wiki; IA por API de Google Gemini (Ollama opcional)"
     },
     {
       "id": "auth.passwords",
@@ -323,7 +323,7 @@
     {
       "desde": "wiki",
       "hacia": "deepwiki",
-      "tipo": "LEE_CACHE_DE"
+      "tipo": "LEE_CACHE_Y_SOLICITA_GENERACION"
     },
     {
       "desde": "wiki",

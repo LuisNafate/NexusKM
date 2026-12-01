@@ -37,7 +37,7 @@ Decisión del usuario: usar deepwiki-open autohospedado. Implementado:
 | Botones Wiki desde GitHub, Regenerar wiki, Descargar MD y Descargar PDF (impresión del navegador) | frontend/app.js |
 | Pruebas de URL, límites, importación, regeneración y exportación | tests/test_integration.py |
 
-Diferencias con la propuesta: la generación se lanza en la UI de deepwiki-open, no desde NexusKM, porque el contrato de `POST /wiki/tasks` (`RepoRequestBase`) no se pudo verificar; NexusKM importa la wiki ya generada. Aún no se crea la relación `Documento -DOCUMENTA-> Repositorio` en Neo4j ni se guarda el commit de origen. El PDF sale de la impresión del navegador para no añadir dependencias. El build sigue `main` de deepwiki-open sin fijar commit.
+Actualización del 1 dic: leído el código de deepwiki-open (commit 327da97), NexusKM llama a `POST /wiki/tasks` cuando no hay caché y pide reintentar (409). Proveedor por defecto Google Gemini con `DEEPWIKI_EMBEDDER_TYPE=google` (decisión del usuario: usar la API de Google); Ollama queda como opción local documentada, sin soporte en el instalador. Aún no se crea la relación `Documento -DOCUMENTA-> Repositorio` en Neo4j ni se guarda el commit de origen. El PDF sale de la impresión del navegador para no añadir dependencias. El build sigue `main` de deepwiki-open sin fijar commit.
 
 ## Fuera de alcance inicial
 

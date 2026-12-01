@@ -35,6 +35,7 @@
 | 30 nov | Propósito: instancia privada por organización; acceso por Tailscale (scripts/share.ps1, -Public para Funnel); Vercel descartado | Decisión del usuario |
 | 30 nov | Contraseña propia por persona (scripts/passwords.py) y cambio desde la interfaz | Hallazgo de la revisión de uso multiusuario |
 | 30 nov | Instalador instalar.cmd / scripts/install.ps1: requisitos, servicios, deepwiki opcional, contraseñas y Tailscale; ps1 con BOM para acentos en PowerShell 5.1 | Solicitud del usuario |
+| 1 dic | IA de deepwiki por API de Google Gemini; Ollama como opción secundaria; NexusKM lanza la generación si falta la wiki | Decisión del usuario; clave temporal en .env local, fuera de Git |
 | 30 nov | Integración deepwiki-open: importar wiki como borrador, regenerar como versión, exportar MD/PDF | Solicitud del usuario |
 
 ## Evidencia actual

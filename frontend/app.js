@@ -299,7 +299,7 @@ function showWikiForm(documentId = "") {
       <div><label for="wiki-project">Proyecto</label><select id="wiki-project" name="project_id">${projectOptions}</select></div>
       <div><label for="wiki-language">Idioma</label><select id="wiki-language" name="language"><option value="es">Español</option><option value="en">Inglés</option></select></div>
     </div>
-    <p class="help">Importa la wiki generada por deepwiki-open como borrador. El contenido de IA pasa por la revisión habitual antes de publicarse.</p>
+    <p class="help">Si la wiki aún no existe, deepwiki-open empieza a generarla: vuelve a pulsar Importar en unos minutos. El contenido de IA entra como borrador y pasa por la revisión habitual.</p>
     <div class="form-actions"><button class="primary" type="submit">Importar borrador</button></div></form>`);
 }
 async function downloadMarkdown(versionId) {

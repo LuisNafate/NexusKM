@@ -17,24 +17,35 @@ def parse_repo_url(url):
     return match.group(1), match.group(2)
 
 
-def fetch_wiki(owner, repo, language):
+def deepwiki_call(method, path, **kwargs):
     base = os.getenv("DEEPWIKI_URL", "").rstrip("/")
     if not base:
         raise DomainError(503, "Configura DEEPWIKI_URL e inicia deepwiki-open con docker compose --profile wiki up -d.")
     try:
-        response = httpx.get(
-            base + "/api/wiki_cache",
-            params={"owner": owner, "repo": repo, "repo_type": "github", "language": language},
-            timeout=15,
-        )
+        response = httpx.request(method, base + path, timeout=15, **kwargs)
         response.raise_for_status()
-        cache = response.json()
+        return response.json()
     except (httpx.HTTPError, ValueError):
         raise DomainError(502, "deepwiki-open no respondió. Inicia el perfil wiki y vuelve a intentarlo.") from None
-    if not cache:
-        public = os.getenv("DEEPWIKI_PUBLIC_URL", "http://localhost:53000").rstrip("/")
-        raise DomainError(404, f"No hay wiki generada para {owner}/{repo}. Genérala primero en {public}/{owner}/{repo}.")
-    return cache
+
+
+def fetch_wiki(owner, repo, language):
+    """Devuelve la wiki en caché; si no existe, pide a deepwiki-open que la genere y avisa para reintentar."""
+    params = {"owner": owner, "repo": repo, "repo_type": "github", "language": language}
+    cache = deepwiki_call("GET", "/api/wiki_cache", params=params)
+    if cache:
+        return cache
+    task = deepwiki_call("POST", "/wiki/tasks", json={
+        "repo_url": f"https://github.com/{owner}/{repo}", "type": "github", "owner": owner, "repo": repo,
+        "language": language, "provider": os.getenv("DEEPWIKI_PROVIDER", "google"),
+        "model": os.getenv("DEEPWIKI_MODEL") or None,
+    })
+    if task.get("from_cache"):
+        cache = deepwiki_call("GET", "/api/wiki_cache", params=params)
+        if cache:
+            return cache
+    raise DomainError(409, f"deepwiki-open está generando la wiki de {owner}/{repo} (estado: {task.get('status', 'pendiente')}). "
+                           "Vuelve a importar en unos minutos.")
 
 
 def clip(text, limit):

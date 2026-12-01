@@ -78,7 +78,7 @@ Las bases y deepwiki-open nunca se exponen: solo se publica la app. Entrega cada
 
 ### Wiki de repositorios (opcional)
 
-Añade una clave de proveedor (`GOOGLE_API_KEY`, `OPENAI_API_KEY` u `OPENROUTER_API_KEY`) a `.env` y levanta el perfil: `docker compose --profile wiki up -d --build`. Genera la wiki en [localhost:53000](http://localhost:53000) y luego usa **Documentos → Wiki desde GitHub**. El contenido de IA entra como borrador y sigue la revisión normal. [Propuesta y límites](contexto/propuesta_wiki_repos.md).
+El instalador lo configura con tu clave de **Google Gemini** (recomendado: generación y embeddings con una sola clave) u OpenAI. Manual: `GOOGLE_API_KEY` en `.env` y `docker compose --profile wiki up -d --build`. En **Documentos → Wiki desde GitHub**, si la wiki no existe NexusKM pide a deepwiki-open que la genere; vuelve a importar en unos minutos. **Opción local sin costo:** [Ollama](https://ollama.com) con `DEEPWIKI_PROVIDER=ollama` y `DEEPWIKI_EMBEDDER_TYPE=ollama` (requiere buena RAM o GPU). El contenido de IA entra como borrador y sigue la revisión normal. [Propuesta y límites](contexto/propuesta_wiki_repos.md).
 
 ## Tres modelos con responsabilidades claras
 
