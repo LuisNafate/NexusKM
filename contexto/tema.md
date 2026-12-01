@@ -10,4 +10,6 @@ Se utiliza PostgreSQL como autoridad de gobierno, MongoDB para contenido anidado
 
 El inventario técnico y organizacional se carga por scripts. Excepciones, delegaciones, escalamiento y ejemplos Confluence/GitHub son extensiones del modelo anterior, no conectores o calendarios automatizados. SSO y operación productiva quedan fuera de la versión académica local. [Arquitectura y límites](../docs/03-arquitectura.md).
 
-La selección de stack fue una decisión de implementación para completar la tarea autorizada; no se atribuye a una instrucción específica del usuario. Los nombres de integrantes no se han proporcionado.
+La selección de stack fue una decisión de implementación para completar la tarea autorizada y está documentada en el entregable de arquitectura.
+
+El 23 de noviembre de 2026 el usuario identificó al equipo del póster ETEIA: Luvia Magali Hidalgo Garcia, Alix Anahi Montesinos Grajales y Luis Alberto Nafate Hernandez. Confirmó la afiliación a Ingeniería en Tecnologías de la Información e Innovación Digital de la Universidad Politécnica de Chiapas.

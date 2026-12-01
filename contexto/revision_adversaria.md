@@ -1,5 +1,52 @@
 # Revisión adversaria y cierre de hallazgos
 
+## Revisión del informe final del 27 de noviembre
+
+Se verificó que el informe permite seguir el caso de Inventory API desde los identificadores del proyecto y los documentos hasta la respuesta registrada. Se añadieron los resultados por rol de P10–P12 y las aserciones de P36 antes del reintento, después y al repetir el comando. El caso P36 respalda la recuperación del fallo inducido en ese punto. No cuantifica la recuperación ante una caída prolongada.
+
+| Pregunta de evaluación | Evidencia que falta |
+| --- | --- |
+| ¿La integración mejora una revisión respecto al procedimiento habitual? | Comparar las mismas tareas con y sin NexusKM, registrar tiempos y aciertos, y usar casos y usuarios representativos. |
+| ¿La consulta detecta dependencias indirectas? | Implementar y probar recorridos de profundidad variable con ciclos, varios caminos y límite de profundidad. El prototipo usa un camino definido. |
+| ¿Qué ocurre con mayor carga o con un motor fuera de servicio durante más tiempo? | Medir latencias y pendientes bajo concurrencia y registrar un ensayo de interrupción, recuperación y convergencia. Las 30 peticiones por ruta fueron secuenciales en local. |
+
+## Corrección de la presentación compartida en Google
+
+El 26 de noviembre de 2026 se exportó una copia del póster activo facilitado por el usuario y se contrastó con el PDF adjunto, las observaciones del usuario y la rúbrica del ETEIA. La presentación original de Google quedó intacta. Archivos de esta revisión: [PowerPoint editable](../entrega/NexusKM_Poster_ETEIA_copia_corregida.pptx) y [PDF de impresión](../entrega/NexusKM_Poster_ETEIA_copia_corregida.pdf).
+
+- Neo4j identifica el impacto, PostgreSQL establece responsables y vigencia, y MongoDB entrega el contenido de la versión seleccionada. La Fig. 1 muestra un caso y la Fig. 3 explica cómo se integra.
+- La Fig. 4 parte de la matriz JUnit de 39 casos. Cinco se clasifican en el área de grafo. Se retiró del cartel el número de comprobaciones internas para evitar mezclar unidades de conteo.
+- La Fig. 5 distingue tres operaciones HTTP y presenta sus mediciones secuenciales locales. La evidencia conserva Windows 11, Docker Desktop, versiones y volumen de datos. La bitácora no registra el procesador ni la memoria del equipo de medición.
+- Se mantuvo la composición de dos columnas. La tabla y las cinco figuras se reconstruyeron con elementos editables, y se añadieron conclusiones separadas, la afiliación antes de la correspondencia y referencias numeradas en orden de aparición.
+
+## Revisión de la versión 12 del póster ETEIA
+
+El 26 de noviembre de 2026 se contrastaron la versión 12 del equipo, la plantilla institucional, la guía del cartel y el póster SecMesh que el usuario aportó como referencia aprobada. La [versión 13 editable](../entrega/NexusKM_Poster_ETEIA_13.pptx) y el [PDF de entrega](../entrega/NexusKM_Poster_ETEIA_13.pdf) recogen la revisión.
+
+| Pregunta | Hallazgo y corrección |
+| --- | --- |
+| ¿Se respeta la plantilla? | La versión 12 presentaba tamaños distintos en título, autoría, afiliación y referencias. Se restituyeron Century Gothic y los tamaños oficiales de 36, 32, 28, 24 y 20 puntos según el elemento. |
+| ¿Qué prueba cada recurso visual? | La Fig. 1 sitúa la consulta de impacto. La Fig. 2 explica la arquitectura. La Fig. 3 comunica mediciones HTTP registradas. La Fig. 4 muestra los dos documentos en la interfaz. La Tabla I explica responsabilidades y alternativas técnicas. |
+| ¿Qué conclusiones resisten la revisión? | Las 39 pruebas y la consulta corresponden al entorno local con datos sintéticos. El reintento sin duplicados corresponde a un fallo inducido específico. El rendimiento comparativo y el tiempo ahorrado frente al flujo manual quedan como preguntas para una evaluación posterior. |
+| ¿Qué se tomó del ejemplo aprobado? | La presentación de decisiones tecnológicas en una tabla y el uso de resultados medidos. Se retiró la gráfica que juntaba porcentajes de encuestas con muestras y preguntas diferentes. |
+| ¿Se puede compartir e imprimir? | Se comprobó en el archivo final una sola página vertical de 60 × 90 cm, la tipografía y los tamaños del editable, y el destino del QR al repositorio público. |
+
+## Revisión editorial del póster ETEIA
+
+**Fecha:** 23 de noviembre de 2026. **Criterios:** guía ETEIA aportada por el usuario, §§ 2–8, y requisitos del cartel registrados en [requisitos.md](requisitos.md). Se contrastaron las afirmaciones con los [resultados del 21 de noviembre](../docs/pruebas/resultados.md), la [arquitectura](../docs/03-arquitectura.md) y la [evidencia de la interfaz](../docs/07-aplicacion.md).
+
+| Pregunta de revisión | Resultado y ajuste |
+| --- | --- |
+| ¿Están todos los apartados? | Título centrado en el aporte, tres autores, afiliación confirmada, resumen, introducción, problema, justificación, metodología, resultados, conclusiones y referencias numeradas. El QR complementa el acceso a las fuentes. |
+| ¿Se repiten los párrafos? | Se quitó el párrafo introductorio que repetía los usuarios y el caso. La introducción explica el antecedente, el problema concreta una consecuencia y la justificación identifica las decisiones que apoya la aplicación. |
+| ¿La Fig. 1 es necesaria? | Muestra el recorrido Inventory API → servicio → componente → proyecto. La leyenda aclara la relación con el repositorio y la criticidad de la dependencia. |
+| ¿La Fig. 2 prueba algo distinto? | Se recortó al panel de conocimiento vigente para leer los documentos y sus versiones. La captura registra lo que vio un rol en el caso ficticio. La corrección de permisos se sustenta en las pruebas. |
+| ¿La Fig. 3 prueba que la integración funciona? | Explica qué responsabilidad tiene cada base. La evidencia de ejecución está en la captura, las pruebas y la publicación de SOL-001. |
+| ¿Hasta dónde llega la Fig. 4? | Describe un fallo inducido en Neo4j tras actualizar MongoDB. Se comprobó la recuperación sin duplicados en ese caso controlado. |
+| ¿Qué permite afirmar la Fig. 5? | Muestra mediana y p95 de tres operaciones, con 30 solicitudes secuenciales por operación. Los valores corresponden a Docker local con datos ficticios. |
+| ¿Queda claro qué falta? | El prototipo resolvió el caso simulado. Las conclusiones mencionan conectores externos pendientes y acotan la evidencia ante más datos, concurrencia y fallos prolongados. |
+| ¿Se puede exponer y entregar? | El editable conserva el guion de 5 a 7 minutos en las notas. El PDF conserva la página vertical de 60 × 90 cm, la identidad institucional y los enlaces. El QR se decodificó del cartel y apunta al repositorio público. |
+
 **Corte actual:** 21 de noviembre de 2026. La tabla original se conserva debajo como antecedente. La verificación actual combina código, tres motores reales, 39 pruebas, reconstrucción e interfaz.
 
 | Hallazgo | Resolución o límite actual | Evidencia |
