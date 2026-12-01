@@ -1,19 +1,27 @@
+import time
+from collections import defaultdict
 from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from backend.auth import check_password, current_person, issue_token
 from backend.errors import DomainError
 from backend.models import (
-    ApprovalInput, ContentUpdate, DocumentInput, Login, RenameDocument, RequestInput, VersionInput,
+    ApprovalInput, ContentUpdate, DocumentInput, Login, RenameDocument, RequestInput, VersionInput, WikiImport,
 )
 from backend.repositories.relational import connection
-from backend.synchronization import process_pending
+from backend.synchronization import pending_count, process_pending
+from backend.wiki import fetch_wiki, parse_repo_url, to_markdown, wiki_document
 
 router = APIRouter(prefix="/api")
+
+LOGIN_WINDOW = 900
+LOGIN_MAX_FAILURES = 5
+# shortcut: contador en memoria de un solo proceso; con varias réplicas, moverlo a PostgreSQL o Redis
+login_failures = defaultdict(list)
 
 
 def service(request: Request):
@@ -31,8 +39,10 @@ def health(request: Request):
     try:
         with connection() as conn:
             conn.execute("SELECT 1")
+        pending = pending_count()
         states["postgresql"] = True
     except psycopg.Error:
+        pending = None
         states["postgresql"] = False
     for name, repository in [
         ("mongodb", request.app.state.service.documents),
@@ -43,18 +53,28 @@ def health(request: Request):
         except Exception:
             states[name] = False
     healthy = all(states.values())
-    return JSONResponse({"healthy": healthy, "databases": states}, status_code=200 if healthy else 503)
+    return JSONResponse({"healthy": healthy, "databases": states, "pending_sync": pending}, status_code=200 if healthy else 503)
 
 
 @router.post("/auth/login", tags=["Autenticación"])
-def login(data: Login):
+def login(data: Login, request: Request):
+    key = (data.person_id.lower(), request.client.host if request.client else "")
+    now = time.time()
+    if len(login_failures) > 10_000:  # poda claves vencidas sin reiniciar contadores activos
+        for stale in [k for k, v in login_failures.items() if not v or now - v[-1] >= LOGIN_WINDOW]:
+            del login_failures[stale]
+    login_failures[key] = [moment for moment in login_failures[key] if now - moment < LOGIN_WINDOW]
+    if len(login_failures[key]) >= LOGIN_MAX_FAILURES:
+        raise DomainError(429, "Demasiados intentos fallidos. Espera 15 minutos.")
     with connection() as conn:
         person = conn.execute(
             "SELECT * FROM people WHERE (person_id=%s OR email=%s) AND active",
             (data.person_id, data.person_id),
         ).fetchone()
     if not person or not check_password(data.password, person["password_hash"]):
+        login_failures[key].append(now)
         raise DomainError(401, "Usuario o contraseña incorrectos.")
+    login_failures.pop(key, None)
     return {
         "access_token": issue_token(person["person_id"]),
         "token_type": "bearer",
@@ -179,3 +199,42 @@ def retry(nexus=Depends(service), person=Depends(current_person)):
     if person["role"] != "ADMIN":
         raise DomainError(403, "El reintento corresponde a administración.")
     return process_pending(nexus.documents, nexus.graph, limit=100)
+
+
+@router.get("/versions/{version_id}/export", tags=["Versiones"])
+def export_version(version_id: str, nexus=Depends(service), person=Depends(current_person)):
+    with connection() as conn:
+        row = conn.execute("SELECT document_id FROM versions WHERE version_id=%s", (version_id,)).fetchone()
+    if not row:
+        raise DomainError(404, "Versión inexistente.")
+    detail = nexus.document_detail(person, row["document_id"])
+    version = next(item for item in detail["versions"] if item["version_id"] == version_id)
+    if not version["content_ready"]:
+        raise DomainError(409, "El contenido aún está pendiente de sincronización.")
+    return Response(
+        to_markdown(detail["document"], version, version["content"]),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{version_id}.md"'},
+    )
+
+
+@router.post("/wiki/import", tags=["Wiki"])
+def import_wiki(data: WikiImport, idempotency_key: UUID = Header(),
+                nexus=Depends(service), person=Depends(current_person)):
+    owner, repo = parse_repo_url(data.repo_url)
+    body = wiki_document(fetch_wiki(owner, repo, data.language), data.repo_url, owner, repo,
+                         person["person_id"], data.project_id)
+    if data.document_id:
+        with connection() as conn:
+            major = conn.execute(
+                """SELECT coalesce(max(split_part(number,'.',1)::int),0)+1 AS major
+                   FROM versions WHERE document_id=%s""",
+                (data.document_id,),
+            ).fetchone()["major"]
+        version = VersionInput(number=f"{major}.0", expires_at=body["expires_at"], content=body["content"])
+        return command_response(nexus.create_version(
+            person, idempotency_key, data.document_id, version.model_dump(mode="json", exclude_none=True),
+        ), True)
+    return command_response(nexus.create_document(
+        person, idempotency_key, DocumentInput(**body).model_dump(mode="json", exclude_none=True),
+    ), True)

@@ -339,3 +339,74 @@ def test_audit_is_recorded_and_scoped(client, headers, create_document):
 def test_sql_input_is_parameterized(client, headers):
     response = client.get("/api/documents/DOC-001%27%20OR%201=1--", headers=headers["PER-002"])
     assert response.status_code == 404
+
+
+def test_failing_document_does_not_block_others(client, headers, create_document, monkeypatch):
+    graph = client.app.state.service.graph
+    original = graph.sync_document
+    def fail_all(snapshot):
+        raise ServiceUnavailable("Fallo controlado de prueba")
+    monkeypatch.setattr(graph, "sync_document", fail_all)
+    blocked, _, _ = create_document()
+    def fail_blocked(snapshot):
+        if snapshot["document"]["document_id"] == blocked["document_id"]:
+            raise ServiceUnavailable("Fallo controlado de prueba")
+        return original(snapshot)
+    monkeypatch.setattr(graph, "sync_document", fail_blocked)
+    healthy, _, _ = create_document()
+    count = "MATCH (d:Documento {documentoId:$id}) RETURN count(d) AS n"
+    assert graph.query(count, id=healthy["document_id"]) == [{"n": 1}]
+    assert graph.query(count, id=blocked["document_id"]) == [{"n": 0}]
+    monkeypatch.setattr(graph, "sync_document", original)
+    assert client.post("/api/synchronization/retry", headers=headers["PER-004"]).json()["pending"] == 0
+
+
+def test_health_reports_pending_sync(client):
+    assert client.get("/api/health").json()["pending_sync"] == 0
+
+
+def test_login_is_rate_limited(client):
+    body = {"person_id": "PER-" + uuid4().hex[:8], "password": "incorrecta"}
+    assert [client.post("/api/auth/login", json=body).status_code for _ in range(5)] == [401] * 5
+    assert client.post("/api/auth/login", json=body).status_code == 429
+
+
+def test_repo_url_is_validated():
+    from backend.wiki import parse_repo_url
+    assert parse_repo_url("https://github.com/AsyncFuncAI/deepwiki-open.git") == ("AsyncFuncAI", "deepwiki-open")
+    for bad in ["http://github.com/a/b", "https://github.com/a/b/c", "https://evil.com/a/b", "https://github.com/a/.."]:
+        with pytest.raises(DomainError):
+            parse_repo_url(bad)
+
+
+def test_wiki_content_respects_limits():
+    from backend.wiki import wiki_content
+    pages = [{"id": f"p{i}", "title": f"Página {i}", "content": "x" * 12000} for i in range(35)]
+    content = wiki_content({"wiki_structure": {"description": "Resumen", "pages": pages}}, "https://github.com/a/b")
+    assert len(content["sections"]) == 30
+    assert all(len(section["body"]) <= 10000 for section in content["sections"])
+    assert "5 páginas" in content["summary"]
+
+
+def test_wiki_import_regenerate_and_export(client, headers, write, created_documents, monkeypatch):
+    cache = {
+        "wiki_structure": {"title": "Demo", "description": "Arquitectura del repositorio demo.",
+                           "pages": [{"id": "intro", "title": "Introducción", "content": "", "filePaths": [],
+                                      "importance": "high", "relatedPages": []}]},
+        "generated_pages": {"intro": {"id": "intro", "title": "Introducción", "content": "Explica el módulo principal.",
+                                      "filePaths": [], "importance": "high", "relatedPages": []}},
+    }
+    monkeypatch.setattr("backend.api.fetch_wiki", lambda owner, repo, language: cache)
+    body = {"repo_url": "https://github.com/demo/repo", "project_id": "PRY-001"}
+    created = write("/wiki/import", body=body)
+    assert created.status_code in (201, 202), created.text
+    record = created.json()
+    created_documents.append(record["document_id"])
+    regenerated = write("/wiki/import", body={**body, "document_id": record["document_id"]})
+    assert regenerated.status_code in (201, 202), regenerated.text
+    versions = client.get("/api/documents/" + record["document_id"], headers=headers["PER-005"]).json()["versions"]
+    assert sorted(version["number"] for version in versions) == ["1.0", "2.0"]
+    exported = client.get("/api/versions/" + record["version_id"] + "/export", headers=headers["PER-005"])
+    assert exported.status_code == 200
+    assert exported.headers["content-type"].startswith("text/markdown")
+    assert "## Introducción" in exported.text and "Explica el módulo principal." in exported.text

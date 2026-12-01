@@ -8,7 +8,8 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-23734a?style=flat-square&logo=mongodb&logoColor=white)
 ![Neo4j](https://img.shields.io/badge/Neo4j-5.26-008CC1?style=flat-square&logo=neo4j&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Pruebas](https://img.shields.io/badge/pruebas-39%20aprobadas-23734a?style=flat-square)
+![CI](https://github.com/LuisNafate/NexusKM/actions/workflows/ci.yml/badge.svg)
+![Pruebas](https://img.shields.io/badge/pruebas-45%20aprobadas-23734a?style=flat-square)
 ![Entrega](https://img.shields.io/badge/entrega-27%20nov%202026-1d5fbf?style=flat-square)
 
 [Inicio rápido](#inicio-rápido) · [Ocho entregables](docs/README.md) · [Informe y presentación](entrega/) · [Modelos](docs/02-modelado.md) · [Pruebas](docs/08-pruebas-y-manual.md)
@@ -52,6 +53,11 @@ El apagado conserva los datos. El script de pruebas pausa la app y la reinicia a
 | Publicación | Verificar contenido sincronizado, retirar versión anterior y publicar en transacción |
 | Auditoría | Actor, fecha y entidad por comando; alcance según rol |
 | Consistencia | Outbox durable, revisiones, idempotencia y recuperación sin duplicados |
+| Wiki de repositorios | Importa la wiki de un repo de GitHub generada por deepwiki-open como borrador; descarga MD o PDF |
+
+### Wiki de repositorios (opcional)
+
+Añade una clave de proveedor (`GOOGLE_API_KEY`, `OPENAI_API_KEY` u `OPENROUTER_API_KEY`) a `.env` y levanta el perfil: `docker compose --profile wiki up -d --build`. Genera la wiki en [localhost:53000](http://localhost:53000) y luego usa **Documentos → Wiki desde GitHub**. El contenido de IA entra como borrador y sigue la revisión normal. [Propuesta y límites](contexto/propuesta_wiki_repos.md).
 
 ## Tres modelos con responsabilidades claras
 

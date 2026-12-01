@@ -26,9 +26,12 @@
 | 21 nov | PostgreSQL, MongoDB, Neo4j, FastAPI, interfaz local y Compose | Decisión de implementación razonada en docs/03-arquitectura.md |
 | 21 nov | Aprobación del propietario por identidad exacta, baja lógica y outbox | Resolución de revisión adversaria y reglas del dominio |
 | 21 nov | Nueva copia de guía idéntica por SHA-256 | Archivo aportado por el usuario |
-| 27 nov | Informe final de 15 páginas añadido al remoto | Commit b6f109a de una integrante del equipo |
-| 30 nov | Grafo jerárquico del proyecto en grafo_proyecto/, actualizado en cada cambio | Solicitud del usuario |
+| 27 nov | Informe final de 15 páginas añadido al remoto | Commit b6f109a de una persona del equipo |
+| 30 nov | Grafo jerárquico del proyecto en contexto/grafo_proyecto/, actualizado en cada cambio | Solicitud del usuario |
 | 30 nov | Propuesta de wiki automática de repositorios (DeepWiki), estado PROPUESTA | Idea del usuario; contexto/propuesta_wiki_repos.md |
+| 30 nov | Grafo movido a contexto/grafo_proyecto/ | Indicación del usuario |
+| 30 nov | Outbox ya no bloquea otros documentos ante un fallo; login limitado a 5 fallos/15 min; /health con pending_sync; CI en GitHub Actions | Hallazgos de la revisión del 30 nov, corrección pedida por el usuario |
+| 30 nov | Integración deepwiki-open: importar wiki como borrador, regenerar como versión, exportar MD/PDF | Solicitud del usuario |
 
 ## Evidencia actual
 
@@ -37,6 +40,8 @@ Entorno Docker Desktop en Windows, puertos de host 55432, 57017, 57687/57474 y a
 La carga inicial es 63 nodos y 87 relaciones, 3 agregados y 3 documentos SQL. Después del ensayo UI hay 65 nodos y 90 relaciones, 4 agregados y 4 documentos SQL, 3 activos. La diferencia corresponde a historial de un borrador dado de baja y SOL-001 publicada, no a duplicación accidental. Las 39 pruebas crean y limpian sus propios IDs.
 
 Se verificaron claves, rollback, validación documental, constraints, consultas positivas y negativas, permisos, concurrencia, idempotencia, aprobación, publicación y recuperación de un fallo inyectado. Un proyecto Compose separado con volúmenes vacíos reconstruyó las bases y conservó conteos y fechas después del reinicio.
+
+Ejecución actual del 30 de noviembre de 2026: Docker Desktop en Windows, `scripts/start.ps1` y `scripts/test.ps1`; 45 pruebas aprobadas (39 previas y 6 nuevas de outbox, login, health y wiki) en docs/pruebas/evidencias/pytest.xml. `/api/health` devolvió healthy con `pending_sync` 0. El perfil `wiki` de deepwiki-open no se levantó en esta ejecución; la importación se probó con la respuesta de `wiki_cache` simulada.
 
 ## Información administrativa por completar
 

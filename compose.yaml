@@ -64,6 +64,8 @@ services:
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
       TOKEN_SECRET: ${TOKEN_SECRET}
       DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEEPWIKI_URL: ${DEEPWIKI_URL:-http://deepwiki:8001}
+      DEEPWIKI_PUBLIC_URL: http://localhost:${DEEPWIKI_UI_PORT:-53000}
     ports:
       - "127.0.0.1:${APP_PORT:-58000}:8000"
     depends_on:
@@ -80,7 +82,23 @@ services:
       timeout: 8s
       retries: 30
       start_period: 30s
+  deepwiki:
+    # Opcional: docker compose --profile wiki up -d. Genera wikis de repos con el LLM configurado.
+    profiles: ["wiki"]
+    build: https://github.com/AsyncFuncAI/deepwiki-open.git#main
+    environment:
+      PORT: 8001
+      SERVER_BASE_URL: http://localhost:8001
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    ports:
+      - "127.0.0.1:${DEEPWIKI_UI_PORT:-53000}:3000"
+    volumes:
+      - deepwiki_data:/root/.adalflow
 volumes:
+  deepwiki_data:
   postgres_data:
   mongo_data:
   neo4j_data:

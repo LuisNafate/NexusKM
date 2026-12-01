@@ -1,6 +1,6 @@
 # Propuesta: wiki automática de repositorios
 
-**Fecha:** 30 de noviembre de 2026. **Estado:** PROPUESTA, no implementada. **Procedencia:** idea del usuario (cambiar `github.com` por `deepwiki.com` para obtener documentación de un repo sin docs).
+**Fecha:** 30 de noviembre de 2026. **Estado:** IMPLEMENTADA con deepwiki-open el 30 de noviembre de 2026 (ver sección Implementación). **Procedencia:** idea del usuario (cambiar `github.com` por `deepwiki.com` para obtener documentación de un repo sin docs).
 
 ## Problema
 
@@ -24,6 +24,20 @@ Un comando `Generar wiki` sobre un `Repositorio` del grafo que crea un **borrado
 4. **Actualizable:** botón `Regenerar` crea una **nueva versión** (no sobrescribe); el historial de versiones ya existente sirve de diff.
 5. **Descarga:** `GET /api/versions/{id}/export?format=md` devuelve el Markdown tal cual; `format=pdf` lo convierte (p. ej. con `markdown` + WeasyPrint, o en el navegador con `window.print()` y CSS de impresión para no añadir dependencias).
 6. **Gobernanza:** el texto generado por IA entra como BORRADOR con marca `origen=DEEPWIKI` y exige la misma revisión técnica antes de publicarse. Nunca se publica automáticamente.
+
+## Implementación (30 nov 2026)
+
+Decisión del usuario: usar deepwiki-open autohospedado. Implementado:
+
+| Pieza | Archivo |
+| --- | --- |
+| Servicio opcional `deepwiki` (perfil `wiki`, build desde el repo oficial, UI en 53000) | compose.yaml |
+| Validación de URL, lectura de `GET /api/wiki_cache`, conversión a contenido RUNBOOK y Markdown | backend/wiki.py |
+| `POST /api/wiki/import` (crea borrador o versión `N+1.0`) y `GET /api/versions/{id}/export` | backend/api.py |
+| Botones Wiki desde GitHub, Regenerar wiki, Descargar MD y Descargar PDF (impresión del navegador) | frontend/app.js |
+| Pruebas de URL, límites, importación, regeneración y exportación | tests/test_integration.py |
+
+Diferencias con la propuesta: la generación se lanza en la UI de deepwiki-open, no desde NexusKM, porque el contrato de `POST /wiki/tasks` (`RepoRequestBase`) no se pudo verificar; NexusKM importa la wiki ya generada. Aún no se crea la relación `Documento -DOCUMENTA-> Repositorio` en Neo4j ni se guarda el commit de origen. El PDF sale de la impresión del navegador para no añadir dependencias. El build sigue `main` de deepwiki-open sin fijar commit.
 
 ## Fuera de alcance inicial
 

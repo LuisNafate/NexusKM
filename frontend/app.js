@@ -101,7 +101,7 @@ async function renderView() {
   $("#view-title").textContent = title;
   $("#view-description").textContent = description;
   $("#header-actions").innerHTML = state.view === "documents"
-    ? '<button class="primary" id="new-document">Nuevo documento</button>' : "";
+    ? '<button id="import-wiki">Wiki desde GitHub</button><button class="primary" id="new-document">Nuevo documento</button>' : "";
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.classList.toggle("selected", button.dataset.view === state.view);
   });
@@ -278,15 +278,52 @@ async function showDocument(documentId) {
     ${detail.sync_pending ? '<p class="notice">Hay una sincronización pendiente. Los cambios de este documento se habilitarán al completarla.</p>' : ""}
     ${owner ? `<form id="rename-form"><label for="rename-title">Título del documento</label>
       <input id="rename-title" name="title" value="${e(document.title)}" required minlength="3" maxlength="160">
-      <div class="form-actions"><button type="submit">Guardar título</button><button type="button" id="new-version">Nueva versión</button><button type="button" id="delete-document" class="danger">Dar de baja</button></div></form>` : ""}
+      <div class="form-actions"><button type="submit">Guardar título</button><button type="button" id="new-version">Nueva versión</button><button type="button" id="regenerate-wiki">Regenerar wiki</button><button type="button" id="delete-document" class="danger">Dar de baja</button></div></form>` : ""}
     ${detail.versions.map((version) => `<section class="version-block">
       <div class="section-header"><h3>Versión ${e(version.number)}</h3>${tag(version.state)}</div>
       <p class="muted">Vence ${e(date(version.expires_at))}${version.expired ? " · Vencida" : ""}</p>
       ${version.content_ready ? `<p>${e(version.content.summary)}</p>${version.content.sections.map((section) =>
         `<h3>${e(section.heading)}</h3><p class="content-text">${e(section.body)}</p>`,
-      ).join("")}` : '<p class="notice">El contenido aún está pendiente de sincronización.</p>'}
+      ).join("")}<div class="form-actions"><button data-export-md="${e(version.version_id)}">Descargar MD</button><button data-print="${e(version.version_id)}">Descargar PDF</button></div>` : '<p class="notice">El contenido aún está pendiente de sincronización.</p>'}
       ${owner && version.state === "BORRADOR" ? `<div class="form-actions"><button data-edit-content="${e(version.version_id)}">Editar contenido</button><button data-create-request="${e(version.version_id)}">Enviar a revisión</button></div>` : ""}
     </section>` ).join("")}`);
+}
+function showWikiForm(documentId = "") {
+  const projectOptions = state.catalog.projects.map((project) =>
+    `<option value="${e(project.project_id)}">${e(project.name)}</option>`,
+  ).join("");
+  openDialog(documentId ? "Regenerar wiki" : "Wiki desde GitHub", `<form id="wiki-form" data-document-id="${e(documentId)}">
+    <label for="wiki-url">Repositorio público de GitHub</label>
+    <input id="wiki-url" name="repo_url" type="url" required placeholder="https://github.com/organizacion/repositorio">
+    <div class="form-grid">
+      <div><label for="wiki-project">Proyecto</label><select id="wiki-project" name="project_id">${projectOptions}</select></div>
+      <div><label for="wiki-language">Idioma</label><select id="wiki-language" name="language"><option value="es">Español</option><option value="en">Inglés</option></select></div>
+    </div>
+    <p class="help">Importa la wiki generada por deepwiki-open como borrador. El contenido de IA pasa por la revisión habitual antes de publicarse.</p>
+    <div class="form-actions"><button class="primary" type="submit">Importar borrador</button></div></form>`);
+}
+async function downloadMarkdown(versionId) {
+  const response = await fetch("/api/versions/" + encodeURIComponent(versionId) + "/export", {
+    headers: { Authorization: "Bearer " + state.token },
+  });
+  if (!response.ok) throw new Error((await response.json()).detail || "No se pudo exportar la versión.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = versionId + ".md";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+function printVersion(versionId) {
+  const version = state.detail.versions.find((item) => item.version_id === versionId);
+  const page = window.open("", "_blank");
+  if (!page) throw new Error("Permite ventanas emergentes para generar el PDF.");
+  page.document.write(`<!doctype html><meta charset="utf-8"><title>${e(state.detail.document.title)} ${e(version.number)}</title>
+    <style>body{font:12pt/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto}pre,p{white-space:pre-wrap}</style>
+    <h1>${e(state.detail.document.title)}</h1><p><em>${e(state.detail.document.document_id)} · versión ${e(version.number)} · ${e(version.state)}</em></p>
+    <p>${e(version.content.summary)}</p>${version.content.sections.map((section) =>
+      `<h2>${e(section.heading)}</h2><p>${e(section.body)}</p>`).join("")}`);
+  page.document.close();
+  page.print();
 }
 function showContentEditor(versionId) {
   const version = state.detail.versions.find((item) => item.version_id === versionId);
@@ -312,7 +349,7 @@ $("#login-form").addEventListener("submit", async (event) => {
 });
 document.addEventListener("submit", async (event) => {
   const form = event.target;
-  if (!["document-form", "rename-form", "content-form"].includes(form.id)) return;
+  if (!["document-form", "rename-form", "content-form", "wiki-form"].includes(form.id)) return;
   event.preventDefault();
   event.submitter.disabled = true;
   const result = await guarded(async () => {
@@ -321,6 +358,10 @@ document.addEventListener("submit", async (event) => {
       values.content = JSON.parse(values.content);
       values.expires_at += "T23:59:00-06:00";
       await command(form.dataset.documentId ? "/documents/" + form.dataset.documentId + "/versions" : "/documents", values);
+    } else if (form.id === "wiki-form") {
+      const values = Object.fromEntries(new FormData(form));
+      if (form.dataset.documentId) values.document_id = form.dataset.documentId;
+      await command("/wiki/import", values);
     } else if (form.id === "rename-form") {
       await command("/documents/" + state.detail.document.document_id, {
         title: $("#rename-title").value, expected_revision: state.detail.document.revision,
@@ -358,6 +399,10 @@ document.addEventListener("click", async (event) => {
   if (button.id === "new-document") return showVersionForm();
   if (button.id === "new-version") return showVersionForm(state.detail.document);
   if (button.dataset.editContent) return showContentEditor(button.dataset.editContent);
+  if (button.id === "import-wiki") return showWikiForm();
+  if (button.id === "regenerate-wiki") return showWikiForm(state.detail.document.document_id);
+  if (button.dataset.print) return guarded(async () => printVersion(button.dataset.print), "#dialog-error");
+  if (button.dataset.exportMd) return guarded(() => downloadMarkdown(button.dataset.exportMd), "#dialog-error");
   if (button.id === "delete-document") {
     return openDialog("Dar de baja el documento", `<p>El documento dejará de aparecer en el catálogo. Su contenido y su historial se conservarán.</p><div class="form-actions"><button id="confirm-delete-document" class="danger">Confirmar baja</button></div>`);
   }

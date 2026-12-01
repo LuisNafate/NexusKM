@@ -63,3 +63,10 @@ class RequestInput(InputModel):
 
 class ApprovalInput(InputModel):
     kind: Literal["TECNICA", "SEGURIDAD", "PROPIETARIO"]
+
+
+class WikiImport(InputModel):
+    repo_url: str = Field(min_length=20, max_length=300)
+    project_id: str = Field(min_length=3, max_length=80)
+    document_id: str | None = Field(default=None, min_length=3, max_length=80)
+    language: Literal["es", "en"] = "es"

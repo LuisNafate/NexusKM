@@ -19,8 +19,8 @@ Todas las rutas de la tabla llevan prefijo `/api`. UUID indica la cabecera `Idem
 
 | Método y ruta | Datos | Permiso |
 | --- | --- | --- |
-| GET /health | Sin cuerpo | Público; 200 tres motores sanos o 503 |
-| POST /auth/login | person_id, password | Público |
+| GET /health | Sin cuerpo | Público; 200 tres motores sanos o 503; incluye `pending_sync` |
+| POST /auth/login | person_id, password | Público; 429 tras 5 fallos en 15 min por usuario e IP |
 | GET /me | Bearer | Usuario activo |
 | GET /catalog | Bearer | Usuario activo |
 | GET /documents | Bearer | Filtrado por clasificación |
@@ -38,6 +38,8 @@ Todas las rutas de la tabla llevan prefijo `/api`. UUID indica la cabecera `Idem
 | GET /audit | Bearer | Eventos propios; ADMIN/SEGURIDAD todos |
 | GET /synchronization | Bearer | ADMIN |
 | POST /synchronization/retry | Sin cuerpo | ADMIN; reintento idempotente de eventos |
+| GET /versions/{id}/export | Bearer | Lectura autorizada; Markdown descargable |
+| POST /wiki/import | repo_url, project_id, document_id opcional, language, UUID | Usuario activo; crea borrador o versión nueva desde deepwiki-open |
 
 El reintento administrativo no crea una intención de negocio y no exige UUID. Los comandos de negocio sí lo exigen. Las respuestas de comando incluyen `operation_id`, IDs afectados, `replayed` y `synchronization`.
 

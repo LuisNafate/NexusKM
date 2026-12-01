@@ -61,18 +61,20 @@ def pending_count(document_id=None):
 def process_pending(documents, graph, limit=30):
     processed = 0
     failed = 0
+    blocked = []  # documentos que fallaron en esta pasada; sus eventos esperan, los demás avanzan
     for _ in range(limit):
         with connection() as conn:
             event = conn.execute(
                 """
                 SELECT o.* FROM outbox o
-                WHERE o.state='PENDIENTE' AND NOT EXISTS (
+                WHERE o.state='PENDIENTE' AND NOT (o.document_id = ANY(%s::text[])) AND NOT EXISTS (
                     SELECT 1 FROM outbox earlier
                     WHERE earlier.document_id=o.document_id AND earlier.state='PENDIENTE'
                       AND earlier.event_id<o.event_id
                 )
                 ORDER BY o.event_id FOR UPDATE SKIP LOCKED LIMIT 1
-                """
+                """,
+                (blocked,),
             ).fetchone()
             if not event:
                 break
@@ -87,6 +89,7 @@ def process_pending(documents, graph, limit=30):
                     (type(error).__name__, event["event_id"]),
                 )
                 failed += 1
+                blocked.append(event["document_id"])
             else:
                 conn.execute(
                     """UPDATE outbox SET state='COMPLETA',attempts=attempts+1,last_error=NULL,
@@ -94,6 +97,7 @@ def process_pending(documents, graph, limit=30):
                     (event["event_id"],),
                 )
                 processed += 1
-        if failed:
+        # shortcut: tres fallos en una pasada se tratan como motor caído; si hace falta, distinguir por tipo de error
+        if failed >= 3:
             break
     return {"processed": processed, "failed": failed, "pending": pending_count()}
