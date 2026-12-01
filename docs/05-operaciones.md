@@ -20,6 +20,8 @@ Las rutas devuelven JSON. Todas requieren identidad salvo salud y login. Los com
 | O12 | Impacto · tres bases | api_id; lectura por rol | Caminos, proyectos, documentos vigentes y fuentes | API desconocida: 404; API sin consumidores: lista vacía válida |
 | O13 | Auditoría · SQL | Identidad | Últimos 100 eventos propios; ADMIN/SEGURIDAD ven todos | Usuario ordinario no ve eventos ajenos |
 | O14 | Consultar/reintentar sincronización · tres bases | ADMIN, POST de reintento | Pendientes, intentos y resultado | No ADMIN: 403; recuperación no duplica contenido ni nodos |
+| O15 | Listar / agregar usuarios · SQL | ADMIN, nombre, correo, rol, departamento y contraseña inicial | Cuenta con ID nuevo y evento de auditoría | No ADMIN: 403; correo duplicado: 409 |
+| O16 | Subir lote de notas · tres bases | Proyecto, clasificación, hasta ocho archivos de texto y clave idempotente | Borradores por archivo y estado de sincronización | Formato inválido: 422; reintento con la misma clave conserva los IDs |
 
 Repetir la misma intención con su UUID devuelve el mismo resultado de dominio; usarlo con cuerpo, actor o acción distintos produce 409. La fecha usa ISO 8601 con zona horaria. `content_ready` exige que la revisión del contenido coincida con la revisión oficial SQL.
 

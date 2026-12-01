@@ -14,7 +14,7 @@ powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 
 El script genera `.env` con secretos aleatorios si no existe, construye la imagen, inicia cuatro servicios y espera salud. No requiere Python instalado en el host. Abre `http://localhost:58000`; contrato interactivo `http://localhost:58000/docs`; salud `http://localhost:58000/api/health`.
 
-Acceso: `PER-002` para Carlos. Consulta **DEMO_PASSWORD en tu `.env` local**. No compartas ese archivo. Los usuarios ficticios son PER-001 Ana/LIDER, PER-002 Carlos/SEGURIDAD, PER-003 Laura/TECNICO, PER-004 Miguel/ADMIN, PER-005 Sofía/PROPIETARIO y PER-006 Diego/TECNICO. Todos reciben esa contraseña de demostración en la primera carga.
+En la portada pulsa **Abrir NexusKM** o visita `http://localhost:58000/app`. En el desplegable elige **PER-002 · Carlos Ruiz · Seguridad** y pega solo el valor de **DEMO_PASSWORD** de tu `.env` local. Los usuarios ficticios son PER-001 Ana/LIDER, PER-002 Carlos/SEGURIDAD, PER-003 Laura/TECNICO, PER-004 Miguel/ADMIN, PER-005 Sofía/PROPIETARIO y PER-006 Diego/TECNICO. Todos reciben esa contraseña de demostración en la primera carga.
 
 | Variable | Contrato y valor de ejemplo |
 | --- | --- |

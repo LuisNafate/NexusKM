@@ -12,7 +12,9 @@ def enqueue(conn, document_id, payload=None, action="SYNC"):
 
 def snapshot(conn, document_id):
     document = conn.execute(
-        "SELECT * FROM documents WHERE document_id=%s FOR UPDATE", (document_id,)
+        """SELECT d.*,p.name AS owner_name,p.email AS owner_email FROM documents d
+           JOIN people p ON p.person_id=d.owner_id WHERE d.document_id=%s FOR UPDATE OF d""",
+        (document_id,),
     ).fetchone()
     versions = conn.execute(
         "SELECT * FROM versions WHERE document_id=%s ORDER BY version_id", (document_id,)

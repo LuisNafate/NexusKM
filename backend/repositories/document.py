@@ -35,6 +35,9 @@ class DocumentRepository:
     def get(self, version_id):
         return self.collection.find_one({"_id": version_id})
 
+    def get_many(self, version_ids):
+        return self.collection.find({"_id": {"$in": version_ids}})
+
     def upsert(self, payload):
         self.collection.replace_one({"_id": payload["_id"]}, payload, upsert=True)
 
@@ -43,6 +46,8 @@ class DocumentRepository:
 
 
 def validate_content(kind, content):
+    if kind == "NOTA":
+        return
     required_array = {"RUNBOOK": "steps", "API": "endpoints", "SEGURIDAD": "threats"}[kind]
     fields = {
         "steps": ("title", "instruction"),

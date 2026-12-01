@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager, suppress
 
 import psycopg
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
@@ -52,12 +53,23 @@ app.mount("/static", StaticFiles(directory=ROOT / "frontend"), name="static")
 
 @app.get("/", include_in_schema=False)
 def home():
+    return FileResponse(ROOT / "frontend/landing.html")
+
+
+@app.get("/app", include_in_schema=False)
+def workspace():
     return FileResponse(ROOT / "frontend/index.html")
 
 
 @app.exception_handler(DomainError)
 def domain_error(request: Request, error: DomainError):
     return JSONResponse({"detail": error.message}, status_code=error.status)
+
+
+@app.exception_handler(RequestValidationError)
+def validation_error(request: Request, error: RequestValidationError):
+    details = [{key: item[key] for key in ("type", "loc", "msg")} for item in error.errors()]
+    return JSONResponse({"detail": details}, status_code=422)
 
 
 @app.exception_handler(psycopg.IntegrityError)

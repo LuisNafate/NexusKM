@@ -33,7 +33,7 @@ Set-Location NexusKM
 powershell -ExecutionPolicy Bypass -File scripts/start.ps1
 ```
 
-Abre **[localhost:58000](http://localhost:58000)**. Inicia sesión con **PER-002** y la contraseña **DEMO_PASSWORD de tu archivo `.env` local**, generado al primer arranque. No compartas ese archivo. [Manual y configuración](docs/08-pruebas-y-manual.md) · [Swagger](http://localhost:58000/docs).
+Abre la **[portada de NexusKM](http://localhost:58000)** y pulsa **Abrir NexusKM**, o ve directamente a [la aplicación](http://localhost:58000/app). Elige **PER-002 · Carlos Ruiz · Seguridad** en el desplegable y pega solo el valor de **DEMO_PASSWORD** de tu archivo `.env` local, generado al primer arranque. [Manual y configuración](docs/08-pruebas-y-manual.md) · [Swagger](http://localhost:58000/docs).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/test.ps1

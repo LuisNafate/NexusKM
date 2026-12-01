@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
 class InputModel(BaseModel):
@@ -11,6 +11,22 @@ class InputModel(BaseModel):
 class Login(InputModel):
     person_id: str = Field(min_length=3, max_length=160)
     password: str = Field(min_length=1, max_length=200)
+
+
+class UserInput(InputModel):
+    name: str = Field(min_length=3, max_length=100)
+    email: str = Field(max_length=160, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+    department_id: str = Field(min_length=3, max_length=80)
+    role: Literal["LIDER", "TECNICO", "SEGURIDAD", "PROPIETARIO", "ADMIN"]
+    password: SecretStr = Field(min_length=12, max_length=200)
+
+    @field_validator("password")
+    @classmethod
+    def password_without_outer_spaces(cls, value):
+        raw = value.get_secret_value()
+        if raw != raw.strip():
+            raise ValueError("La contraseña no puede comenzar o terminar con espacios.")
+        return value
 
 
 class Section(InputModel):
@@ -41,10 +57,36 @@ class VersionInput(InputModel):
 
 class DocumentInput(VersionInput):
     title: str = Field(min_length=3, max_length=160)
-    kind: Literal["RUNBOOK", "API", "SEGURIDAD"]
+    kind: Literal["RUNBOOK", "API", "SEGURIDAD", "NOTA"]
     classification: Literal["INTERNO", "RESTRINGIDO"]
     owner_id: str = Field(min_length=3, max_length=80)
     project_id: str = Field(min_length=3, max_length=80)
+
+
+class ImportedFile(InputModel):
+    name: str = Field(min_length=3, max_length=160)
+    text: str = Field(min_length=3, max_length=10000)
+
+    @field_validator("name")
+    @classmethod
+    def supported_extension(cls, value):
+        stem, extension = value.rsplit(".", 1) if "." in value else ("", "")
+        if len(stem.strip()) < 3 or extension.lower() not in ("txt", "md", "json"):
+            raise ValueError("Usa archivos TXT, MD o JSON con un nombre de al menos tres caracteres.")
+        return value
+
+    @field_validator("text")
+    @classmethod
+    def text_only(cls, value):
+        if "\0" in value:
+            raise ValueError("El archivo debe ser texto.")
+        return value
+
+
+class DocumentImport(InputModel):
+    project_id: str = Field(min_length=3, max_length=80)
+    classification: Literal["INTERNO", "RESTRINGIDO"]
+    files: list[ImportedFile] = Field(min_length=1, max_length=8)
 
 
 class RenameDocument(InputModel):

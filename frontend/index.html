@@ -4,48 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NexusKM · Conocimiento técnico</title>
+  <meta name="theme-color" content="#f8f6f0">
+  <link rel="icon" type="image/png" href="/static/assets/nexuskm.png">
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
   <section id="login-screen" class="login-screen">
     <div class="login-intro">
-      <div class="wordmark">NexusKM</div>
-      <h1>Conocimiento técnico</h1>
-      <p>Dependencias, documentos y decisiones del equipo de software.</p>
-      <div class="intro-path" aria-label="Recorrido de impacto">
-        <span>Inventory API</span><span>checkout-service</span><span>Sistema Checkout</span>
+      <a class="wordmark" href="/" aria-label="NexusKM, inicio"><img src="/static/assets/nexuskm.png" alt="" width="42" height="42">NexusKM</a>
+      <div class="login-copy">
+        <h1>Conocimiento<br> conectado</h1>
+        <p>Vincula las dependencias de software con sus responsables y la documentación vigente.</p>
       </div>
-      <p class="muted">Entorno académico con datos ficticios.</p>
+      <div class="intro-path">
+        <p>Ejemplo de impacto</p>
+        <div class="intro-route"><span>Inventory API</span><span>checkout-service</span><span>Sistema Checkout</span></div>
+      </div>
     </div>
-    <form id="login-form" class="login-form">
-      <h2>Acceso al equipo</h2>
-      <label for="person-id">Persona</label>
-      <select id="person-id" name="person_id">
-        <option value="PER-002">Carlos Ruiz · Seguridad y propietario</option>
-        <option value="PER-003">Laura García · Revisión técnica</option>
-        <option value="PER-006">Diego Pérez · Revisión técnica</option>
-        <option value="PER-005">Sofía Herrera · Propietaria documental</option>
-        <option value="PER-001">Ana López · Líder de proyecto</option>
-        <option value="PER-004">Miguel Torres · Administración</option>
-      </select>
-      <label for="password">Contraseña de demostración</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <p class="help">Usa el valor DEMO_PASSWORD de tu archivo de configuración local.</p>
-      <button type="submit" class="primary">Entrar a NexusKM</button>
-      <p id="login-error" role="alert" class="error"></p>
-    </form>
+    <div class="login-access">
+      <form id="login-form" class="login-form">
+        <h2>Acceso al equipo</h2>
+        <p class="muted">Demostración con datos ficticios.</p>
+        <label for="person-id" id="demo-person-label">Persona de demostración</label>
+        <select id="person-id" name="person_id">
+          <option value="PER-002">PER-002 · Carlos Ruiz · Seguridad</option>
+          <option value="PER-003">PER-003 · Laura García · Revisión técnica</option>
+          <option value="PER-006">PER-006 · Diego Pérez · Revisión técnica</option>
+          <option value="PER-005">PER-005 · Sofía Herrera · Propietaria</option>
+          <option value="PER-001">PER-001 · Ana López · Líder de proyecto</option>
+          <option value="PER-004">PER-004 · Miguel Torres · Administración</option>
+        </select>
+        <div id="account-field" hidden>
+          <label for="account-id">Correo o ID de usuario</label>
+          <input id="account-id" name="person_id" type="text" autocomplete="username" maxlength="160" disabled>
+        </div>
+        <button type="button" id="login-mode" class="text-action" aria-controls="account-field" aria-expanded="false">Usar correo o ID</button>
+        <label for="password" id="password-label">Contraseña de demostración</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="login-help" required>
+        <p id="login-help" class="help">Copia solo el valor de <code>DEMO_PASSWORD</code> de la configuración de esta instancia.</p>
+        <button type="submit" class="primary">Entrar a NexusKM</button>
+        <p id="login-error" role="alert" class="error"></p>
+      </form>
+    </div>
   </section>
   <div id="workspace" class="workspace" hidden>
     <aside class="sidebar">
-      <div class="brand-row"><a class="wordmark" href="/">NexusKM</a><button id="menu-toggle" class="mobile-menu" aria-label="Mostrar navegación" aria-expanded="false">Menú</button></div>
-      <p class="scope">Equipo de software</p>
+      <div class="brand-row"><a class="wordmark" href="/"><img src="/static/assets/nexuskm.png" alt="" width="40" height="40">NexusKM</a><button id="menu-toggle" class="mobile-menu" aria-controls="navigation" aria-expanded="false">Menú</button></div>
       <nav id="navigation" aria-label="Navegación principal">
-        <button data-view="impact" class="selected">Impacto técnico</button>
-        <button data-view="documents">Documentos</button>
-        <button data-view="requests">Solicitudes</button>
-        <button data-view="audit">Auditoría</button>
-        <button data-view="synchronization" id="sync-navigation" hidden>Sincronización</button>
+        <button data-view="impact" class="selected" aria-current="page"><span class="nav-icon" aria-hidden="true"></span>Impacto técnico</button>
+        <button data-view="documents"><span class="nav-icon" aria-hidden="true"></span>Documentos</button>
+        <button data-view="requests"><span class="nav-icon" aria-hidden="true"></span>Solicitudes</button>
+        <button data-view="audit"><span class="nav-icon" aria-hidden="true"></span>Auditoría</button>
+        <button data-view="users" id="users-navigation" hidden><span class="nav-icon" aria-hidden="true"></span>Usuarios</button>
+        <button data-view="synchronization" id="sync-navigation" hidden><span class="nav-icon" aria-hidden="true"></span>Sincronización</button>
       </nav>
       <div class="sidebar-bottom">
         <div id="identity"></div>

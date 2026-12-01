@@ -124,12 +124,35 @@
             "HTTPBearer": []
           }
         ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 160,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -339,6 +362,62 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/import": {
+      "post": {
+        "tags": [
+          "Documentos"
+        ],
+        "summary": "Upload Documents",
+        "operationId": "upload_documents_api_documents_import_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentImport"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -758,6 +837,72 @@
         ]
       }
     },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Users",
+        "operationId": "users_api_admin_users_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Administración"
+        ],
+        "summary": "Create User",
+        "operationId": "create_user_api_admin_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/synchronization": {
       "get": {
         "tags": [
@@ -927,6 +1072,41 @@
         ],
         "title": "ContentUpdate"
       },
+      "DocumentImport": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Project Id"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "INTERNO",
+              "RESTRINGIDO"
+            ],
+            "title": "Classification"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ImportedFile"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Files"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_id",
+          "classification",
+          "files"
+        ],
+        "title": "DocumentImport"
+      },
       "DocumentInput": {
         "properties": {
           "number": {
@@ -955,7 +1135,8 @@
             "enum": [
               "RUNBOOK",
               "API",
-              "SEGURIDAD"
+              "SEGURIDAD",
+              "NOTA"
             ],
             "title": "Kind"
           },
@@ -1006,6 +1187,29 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImportedFile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 3,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "text"
+        ],
+        "title": "ImportedFile"
       },
       "Login": {
         "properties": {
@@ -1090,6 +1294,57 @@
           "body"
         ],
         "title": "Section"
+      },
+      "UserInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 160,
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+            "title": "Email"
+          },
+          "department_id": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Department Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "LIDER",
+              "TECNICO",
+              "SEGURIDAD",
+              "PROPIETARIO",
+              "ADMIN"
+            ],
+            "title": "Role"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 12,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "department_id",
+          "role",
+          "password"
+        ],
+        "title": "UserInput"
       },
       "ValidationError": {
         "properties": {

@@ -23,13 +23,24 @@ CREATE TABLE IF NOT EXISTS projects (
 CREATE TABLE IF NOT EXISTS documents (
     document_id text PRIMARY KEY,
     title text NOT NULL CHECK (length(trim(title)) BETWEEN 3 AND 160),
-    kind text NOT NULL CHECK (kind IN ('RUNBOOK','API','SEGURIDAD')),
+    kind text NOT NULL CHECK (kind IN ('RUNBOOK','API','SEGURIDAD','NOTA')),
     classification text NOT NULL CHECK (classification IN ('INTERNO','RESTRINGIDO')),
     owner_id text NOT NULL REFERENCES people,
     project_id text NOT NULL REFERENCES projects,
     active boolean NOT NULL DEFAULT true,
     revision integer NOT NULL DEFAULT 1 CHECK (revision > 0)
 );
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conrelid = 'documents'::regclass
+          AND conname = 'documents_kind_check' AND pg_get_constraintdef(oid) LIKE '%NOTA%'
+    ) THEN
+        ALTER TABLE documents DROP CONSTRAINT IF EXISTS documents_kind_check;
+        ALTER TABLE documents ADD CONSTRAINT documents_kind_check
+            CHECK (kind IN ('RUNBOOK','API','SEGURIDAD','NOTA'));
+    END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS versions (
     version_id text PRIMARY KEY,
     document_id text NOT NULL REFERENCES documents,

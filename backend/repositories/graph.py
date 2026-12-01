@@ -58,6 +58,8 @@ class GraphRepository:
                 WITH DISTINCT d
                 MERGE (p:Proyecto {proyectoId:$project_id})
                 MERGE (u:Persona {personaId:$owner_id})
+                SET u.nombre=coalesce(u.nombre,$owner_name), u.correo=coalesce(u.correo,$owner_email),
+                    u.estado=coalesce(u.estado,'ACTIVO')
                 MERGE (d)-[:DOCUMENTA]->(p)
                 MERGE (u)-[:PROPIETARIO_DE]->(d)
                 """,
