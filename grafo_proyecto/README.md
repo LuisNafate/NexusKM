@@ -27,4 +27,4 @@ flowchart TD
 
 | Fecha | Cambio | Procedencia |
 | --- | --- | --- |
-| 30 nov 2026 | Creación del grafo con 32 nodos y 18 relaciones; nodo de la propuesta de wiki de repositorios en estado PROPUESTA | Solicitud del usuario de mantener una jerarquía actualizable |
+| 30 nov 2026 | Creación del grafo con 31 nodos y 18 relaciones; nodo de la propuesta de wiki de repositorios en estado PROPUESTA | Solicitud del usuario de mantener una jerarquía actualizable |
