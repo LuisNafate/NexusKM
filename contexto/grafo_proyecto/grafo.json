@@ -202,12 +202,6 @@
       "padre": "operacion",
       "ruta": "compose.yaml",
       "nota": "servicio opcional deepwiki-open, perfil wiki"
-    },
-    {
-      "id": "ci",
-      "tipo": "infra",
-      "padre": "operacion",
-      "ruta": ".github/workflows/ci.yml"
     }
   ],
   "relaciones": [
@@ -315,11 +309,6 @@
       "desde": "wiki",
       "hacia": "servicio",
       "tipo": "CREA_BORRADOR_VIA"
-    },
-    {
-      "desde": "ci",
-      "hacia": "pruebas",
-      "tipo": "EJECUTA"
     }
   ]
 }

@@ -30,7 +30,8 @@
 | 30 nov | Grafo jerárquico del proyecto en contexto/grafo_proyecto/, actualizado en cada cambio | Solicitud del usuario |
 | 30 nov | Propuesta de wiki automática de repositorios (DeepWiki), estado PROPUESTA | Idea del usuario; contexto/propuesta_wiki_repos.md |
 | 30 nov | Grafo movido a contexto/grafo_proyecto/ | Indicación del usuario |
-| 30 nov | Outbox ya no bloquea otros documentos ante un fallo; login limitado a 5 fallos/15 min; /health con pending_sync; CI en GitHub Actions | Hallazgos de la revisión del 30 nov, corrección pedida por el usuario |
+| 30 nov | Outbox ya no bloquea otros documentos ante un fallo; login limitado a 5 fallos/15 min; /health con pending_sync | Hallazgos de la revisión del 30 nov, corrección pedida por el usuario |
+| 30 nov | CI descartado: no es requisito de la entrega y scripts/test.ps1 ya verifica | Decisión del usuario |
 | 30 nov | Integración deepwiki-open: importar wiki como borrador, regenerar como versión, exportar MD/PDF | Solicitud del usuario |
 
 ## Evidencia actual

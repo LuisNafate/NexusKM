@@ -8,7 +8,6 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-23734a?style=flat-square&logo=mongodb&logoColor=white)
 ![Neo4j](https://img.shields.io/badge/Neo4j-5.26-008CC1?style=flat-square&logo=neo4j&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?style=flat-square&logo=fastapi&logoColor=white)
-![CI](https://github.com/LuisNafate/NexusKM/actions/workflows/ci.yml/badge.svg)
 ![Pruebas](https://img.shields.io/badge/pruebas-45%20aprobadas-23734a?style=flat-square)
 ![Entrega](https://img.shields.io/badge/entrega-27%20nov%202026-1d5fbf?style=flat-square)
 

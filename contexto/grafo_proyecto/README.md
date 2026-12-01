@@ -25,12 +25,12 @@ flowchart TD
   API --> WK
   WK -->|lee wiki_cache| DW[deepwiki-open<br/>perfil wiki]
   WK -->|crea borrador| SV
-  CI[GitHub Actions] -->|ejecuta| O
 ```
 
 ## Historial de actualizaciones
 
 | Fecha | Cambio | Procedencia |
 | --- | --- | --- |
+| 30 nov 2026 | Se retira el nodo CI (33 nodos, 21 relaciones): no es requisito de la entrega | Decisión del usuario |
 | 30 nov 2026 | Grafo movido a contexto/grafo_proyecto; nodos wiki.py, deepwiki y CI (34 nodos, 22 relaciones); propuesta pasa a IMPLEMENTADA; correcciones de outbox, login y health | Indicación del usuario y corrección de hallazgos |
 | 30 nov 2026 | Creación del grafo con 31 nodos y 18 relaciones; nodo de la propuesta de wiki de repositorios en estado PROPUESTA | Solicitud del usuario de mantener una jerarquía actualizable |
