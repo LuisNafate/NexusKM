@@ -16,6 +16,8 @@ Thumbs.db
 .pytest_cache/
 test-results/
 .taste-skill/
-output/qa/
+# videos, capturas y QA locales; no se versionan
+output/
+.playwright-cli/
 
 credenciales.local.txt

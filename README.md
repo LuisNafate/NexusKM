@@ -8,7 +8,7 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-23734a?style=flat-square&logo=mongodb&logoColor=white)
 ![Neo4j](https://img.shields.io/badge/Neo4j-5.26-008CC1?style=flat-square&logo=neo4j&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?style=flat-square&logo=fastapi&logoColor=white)
-![Pruebas](https://img.shields.io/badge/pruebas-47%20aprobadas-23734a?style=flat-square)
+![Pruebas](https://img.shields.io/badge/pruebas-51%20aprobadas-23734a?style=flat-square)
 ![Entrega](https://img.shields.io/badge/entrega-27%20nov%202026-1d5fbf?style=flat-square)
 
 [Inicio rápido](#inicio-rápido) · [Ocho entregables](docs/README.md) · [Informe y presentación](entrega/) · [Modelos](docs/02-modelado.md) · [Pruebas](docs/08-pruebas-y-manual.md)
@@ -112,7 +112,7 @@ PostgreSQL gobierna catálogos, versiones y aprobaciones; MongoDB conserva conte
 | 5 Consultas | 5 SQL, 4 documentales, 9 Cypher y operaciones integradas | [Catálogo](docs/05-operaciones.md) |
 | 6 Backend | API, servicios, drivers, autorización y OpenAPI | [API](docs/06-api.md) |
 | 7 Aplicación | Interfaz funcional y capturas reales desktop/tablet/móvil | [Aplicación](docs/07-aplicacion.md) |
-| 8 Verificación | 39 pruebas aprobadas, reconstrucción y manual | [Pruebas y ejecución](docs/08-pruebas-y-manual.md) |
+| 8 Verificación | 51 pruebas aprobadas (1 dic 2026), reconstrucción y manual | [Pruebas y ejecución](docs/08-pruebas-y-manual.md) |
 
 **[Informe PDF](entrega/NexusKM_informe_integrado.pdf)** · **[Informe editable](entrega/NexusKM_informe_integrado.docx)** · **[Presentación](entrega/NexusKM_presentacion_integrada.pptx)** · **[Guion de demostración](docs/demo.md)** · **[Paquete completo](entrega/NexusKM_entrega.zip)**
 
@@ -125,16 +125,21 @@ La aplicación es una demostración académica local. Los conectores Confluence/
 ## Organización
 
 ```text
-backend/       API, dominio, autorización y repositorios
-frontend/      interfaz web y licencia de tipografía
-database/      esquemas, contenido y consultas
-NexusKM/       scripts del grafo y antecedentes conservados
-scripts/       arranque, carga, pruebas y evidencia
-tests/         pruebas contra los tres motores reales
-docs/          ocho entregables, modelos, manual y capturas
-entrega/       informe, presentación y paquete compartible
-contexto/      requisitos, decisiones, revisión y procedencia
+instalar.cmd          instalador de doble clic (ejecuta scripts/install.ps1)
+compose.yaml          bases, app y deepwiki-open opcional (perfil wiki)
+compose.test.yaml     proyecto aislado nexuskm-test para scripts/test.ps1
+backend/              API, dominio, autorización, wiki y repositorios
+frontend/             interfaz web y licencia de tipografía
+database/             esquemas, contenido y consultas
+scripts/              instalación, arranque, Tailscale, contraseñas, pruebas, evidencia y paquete
+tests/                pruebas contra los tres motores reales
+docs/                 ocho entregables, modelos, manual y capturas
+entrega/              informe, presentación y paquete entregados
+contexto/             requisitos, decisiones, revisión, propuestas y grafo del proyecto
+NexusKM/              antecedentes conservados del paquete original
 ```
+
+Archivos locales que nunca se versionan: `.env` (secretos), `credenciales.local.txt` (contraseñas iniciales) y `output/` (videos, capturas y QA).
 
 ## Referencias y trazabilidad
 

@@ -11,7 +11,7 @@
 | 5 Catálogo | Completo: operaciones, validaciones, errores, 5 SQL, 4 Mongo y 9 Cypher |
 | 6 Backend | Implementado: API, servicios, repositorios, permisos y OpenAPI |
 | 7 Aplicación | Verificada: login, impacto, CRUD documental, publicación, auditoría y móvil |
-| 8 Pruebas y manual | 39 pruebas aprobadas, recuperación y concurrencia; manual y evidencias actuales |
+| 8 Pruebas y manual | 51 pruebas aprobadas el 1 dic (39 el 21 nov), recuperación y concurrencia; manual y evidencias actuales |
 
 [Índice y enlaces de los ocho entregables](../docs/README.md). [Artefactos para entregar](../entrega/). [Guion de demostración](../docs/demo.md).
 
@@ -35,9 +35,10 @@
 | 30 nov | Propósito: instancia privada por organización; acceso por Tailscale (scripts/share.ps1, -Public para Funnel); Vercel descartado | Decisión del usuario |
 | 30 nov | Contraseña propia por persona (scripts/passwords.py) y cambio desde la interfaz | Hallazgo de la revisión de uso multiusuario |
 | 30 nov | Instalador instalar.cmd / scripts/install.ps1: requisitos, servicios, deepwiki opcional, contraseñas y Tailscale; ps1 con BOM para acentos en PowerShell 5.1 | Solicitud del usuario |
-| 1 dic | IA de deepwiki por API de Google Gemini; Ollama como opción secundaria; NexusKM lanza la generación si falta la wiki | Decisión del usuario; clave temporal en .env local, fuera de Git |
 | 30 nov | Integración deepwiki-open: importar wiki como borrador, regenerar como versión, exportar MD/PDF | Solicitud del usuario |
+| 1 dic | IA de deepwiki por API de Google Gemini; Ollama como opción secundaria; NexusKM lanza la generación si falta la wiki | Decisión del usuario; clave temporal en .env local, fuera de Git |
 | 1 dic | Arreglos de auditoría: límites de contenido, IP real en login, export MD, pruebas aisladas (compose.test.yaml), deepwiki fijado, solicitudes sin N+1, setup_env.py retirado | Auditoría pedida por el usuario; corrección pedida por el usuario |
+| 1 dic | Depuración: output/ ignorado completo; .runtime, .taste-skill y cachés enviados a la Papelera; README con la estructura vigente | Solicitud del usuario |
 
 ## Evidencia actual
 
