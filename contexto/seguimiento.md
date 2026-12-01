@@ -26,6 +26,9 @@
 | 21 nov | PostgreSQL, MongoDB, Neo4j, FastAPI, interfaz local y Compose | Decisión de implementación razonada en docs/03-arquitectura.md |
 | 21 nov | Aprobación del propietario por identidad exacta, baja lógica y outbox | Resolución de revisión adversaria y reglas del dominio |
 | 21 nov | Nueva copia de guía idéntica por SHA-256 | Archivo aportado por el usuario |
+| 27 nov | Informe final de 15 páginas añadido al remoto | Commit b6f109a de una integrante del equipo |
+| 30 nov | Grafo jerárquico del proyecto en grafo_proyecto/, actualizado en cada cambio | Solicitud del usuario |
+| 30 nov | Propuesta de wiki automática de repositorios (DeepWiki), estado PROPUESTA | Idea del usuario; contexto/propuesta_wiki_repos.md |
 
 ## Evidencia actual
 

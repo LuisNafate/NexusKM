@@ -1,0 +1,30 @@
+# Grafo del proyecto
+
+![Estado](https://img.shields.io/badge/grafo-vigente-23734a?style=flat-square) ![Actualizado](https://img.shields.io/badge/actualizado-30%20nov%202026-1d5fbf?style=flat-square)
+
+Mapa jerárquico de NexusKM: áreas, módulos, bases y documentos de contexto con sus relaciones. La fuente de verdad es [grafo.json](grafo.json) (`nodos` con `padre` para la jerarquía y `relaciones` para dependencias). Se actualiza en cada cambio que afecte estructura, decisiones o entregables, junto con [contexto/seguimiento.md](../contexto/seguimiento.md).
+
+```mermaid
+flowchart TD
+  N[NexusKM] --> C[contexto/]
+  N --> K[backend + frontend]
+  N --> D[database/]
+  N --> O[scripts, tests, compose]
+  N --> E[docs/ → entrega/]
+  N --> A[NexusKM/ antecedentes]
+  C --> PW[propuesta_wiki_repos<br/>PROPUESTA]
+  K --> API[api.py] --> SV[service.py]
+  SV -->|escribe primero| PG[(PostgreSQL)]
+  SV -->|outbox| SY[synchronization.py]
+  SY -->|proyecta| MG[(MongoDB)]
+  SY -->|proyecta| NJ[(Neo4j)]
+  FE[frontend] --> API
+  O -->|verifica| API
+  PW -.extiende.-> K
+```
+
+## Historial de actualizaciones
+
+| Fecha | Cambio | Procedencia |
+| --- | --- | --- |
+| 30 nov 2026 | Creación del grafo con 32 nodos y 18 relaciones; nodo de la propuesta de wiki de repositorios en estado PROPUESTA | Solicitud del usuario de mantener una jerarquía actualizable |
