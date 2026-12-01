@@ -85,7 +85,7 @@ services:
   deepwiki:
     # Opcional: docker compose --profile wiki up -d. Genera wikis de repos con el LLM configurado.
     profiles: ["wiki"]
-    build: https://github.com/AsyncFuncAI/deepwiki-open.git#main
+    build: https://github.com/AsyncFuncAI/deepwiki-open.git#327da9735eac38b2a035c5e319872a14ce96e1a7
     environment:
       PORT: 8001
       SERVER_BASE_URL: http://localhost:8001

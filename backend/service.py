@@ -41,6 +41,15 @@ def locked_document(conn, document_id):
     return document
 
 
+def locked_version(conn, version_id):
+    version = conn.execute("SELECT document_id FROM versions WHERE version_id=%s", (version_id,)).fetchone()
+    if not version:
+        raise DomainError(404, "Versión inexistente.")
+    document = locked_document(conn, version["document_id"])
+    version = conn.execute("SELECT * FROM versions WHERE version_id=%s FOR UPDATE", (version_id,)).fetchone()
+    return version, document
+
+
 def check_revision(actual, expected):
     if actual != expected:
         raise DomainError(409, "Otra operación modificó el registro. Recarga antes de guardar.")
@@ -182,12 +191,8 @@ class NexusService:
 
     def edit_content(self, person, operation_id, version_id, body):
         def edit(conn, data):
-            version = conn.execute("SELECT * FROM versions WHERE version_id=%s", (version_id,)).fetchone()
-            if not version:
-                raise DomainError(404, "Versión inexistente.")
-            document = locked_document(conn, version["document_id"])
+            version, document = locked_version(conn, version_id)
             require_owner(person, document)
-            version = conn.execute("SELECT * FROM versions WHERE version_id=%s FOR UPDATE", (version_id,)).fetchone()
             if version["state"] != "BORRADOR":
                 raise DomainError(409, "El contenido se modifica mientras la versión está en borrador.")
             check_revision(version["content_revision"], data["expected_revision"])
@@ -222,30 +227,25 @@ class NexusService:
 
     def list_requests(self, person):
         with connection() as conn:
+            # shortcut: tope de 200 solicitudes recientes; si se necesita historia completa, paginar
             rows = conn.execute(
                 """SELECT r.*,d.title,d.document_id,d.owner_id,d.classification,
-                   v.number AS version_number, p.name AS requester
+                   v.number AS version_number, p.name AS requester,
+                   (SELECT coalesce(json_agg(json_build_object(
+                        'approval_id',a.approval_id,'kind',a.kind,'reviewer_id',a.reviewer_id,'reviewer',u.name)
+                        ORDER BY a.created_at),'[]')
+                    FROM approvals a JOIN people u ON u.person_id=a.reviewer_id
+                    WHERE a.request_id=r.request_id) AS approvals
                    FROM change_requests r JOIN versions v USING(version_id)
                    JOIN documents d USING(document_id) JOIN people p ON p.person_id=r.requester_id
-                   WHERE d.active ORDER BY r.created_at DESC"""
+                   WHERE d.active ORDER BY r.created_at DESC LIMIT 200"""
             ).fetchall()
-            for row in rows:
-                row["approvals"] = conn.execute(
-                    """SELECT a.approval_id,a.kind,a.reviewer_id,p.name AS reviewer
-                       FROM approvals a JOIN people p ON p.person_id=a.reviewer_id
-                       WHERE a.request_id=%s ORDER BY a.created_at""",
-                    (row["request_id"],),
-                ).fetchall()
         return [row for row in rows if can_read(person, row)]
 
     def create_request(self, person, operation_id, body):
         def create(conn, data):
-            version = conn.execute("SELECT * FROM versions WHERE version_id=%s", (data["version_id"],)).fetchone()
-            if not version:
-                raise DomainError(404, "Versión inexistente.")
-            document = locked_document(conn, version["document_id"])
+            version, document = locked_version(conn, data["version_id"])
             require_owner(person, document)
-            version = conn.execute("SELECT * FROM versions WHERE version_id=%s FOR UPDATE", (data["version_id"],)).fetchone()
             if version["state"] != "BORRADOR":
                 raise DomainError(409, "La solicitud requiere una versión en borrador.")
             future_expiration(version["expires_at"].isoformat())

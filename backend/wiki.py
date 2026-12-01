@@ -109,5 +109,5 @@ def to_markdown(document, version, content):
                                         ("endpoints", "Endpoints", "method", "path"),
                                         ("threats", "Amenazas", "title", "mitigation")]:
         if content.get(key):
-            lines += ["", f"## {heading}", ""] + [f"- **{row[first]}**: {row[second]}" for row in content[key]]
+            lines += ["", f"## {heading}", ""] + [f"- **{row.get(first, '')}**: {row.get(second, '')}" for row in content[key]]
     return "\n".join(lines) + "\n"

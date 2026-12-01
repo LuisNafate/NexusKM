@@ -35,7 +35,7 @@ try {
     docker compose up -d --build --wait --wait-timeout 240
     if ($LASTEXITCODE -ne 0) { throw 'Revisa Docker Desktop y los servicios con docker compose ps.' }
     $portLine = Get-Content -LiteralPath '.env' | Where-Object { $_ -match '^APP_PORT=' } | Select-Object -First 1
-    $applicationPort = ($portLine -split '=', 2)[1]
+    $applicationPort = if ($portLine) { ($portLine -split '=', 2)[1] } else { '58000' }
     Write-Host "NexusKM disponible en http://localhost:$applicationPort"
     Write-Host 'Contraseñas: credenciales.local.txt si usaste el instalador; si no, DEMO_PASSWORD en .env.'
 } finally {

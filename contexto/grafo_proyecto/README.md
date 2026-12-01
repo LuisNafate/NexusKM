@@ -36,6 +36,7 @@ flowchart TD
 
 | Fecha | Cambio | Procedencia |
 | --- | --- | --- |
+| 1 dic 2026 | Nodo pruebas.aisladas (compose.test.yaml); arreglos de auditoría (37 nodos, 29 relaciones) | Corrección pedida por el usuario |
 | 1 dic 2026 | deepwiki usa Google Gemini; wiki.py solicita la generación (36 nodos, 28 relaciones) | Decisión del usuario |
 | 30 nov 2026 | Nodo instalador (36 nodos, 28 relaciones) | Solicitud del usuario |
 | 30 nov 2026 | Nodos Tailscale y passwords.py (35 nodos, 24 relaciones); propósito: instancia privada por organización | Decisión del usuario |

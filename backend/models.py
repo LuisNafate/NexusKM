@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -18,12 +18,19 @@ class Section(InputModel):
     body: str = Field(min_length=3, max_length=10000)
 
 
+# MongoDB rechaza documentos de más de 16 MB; sin tope, el evento del outbox fallaría para siempre
+Row = Annotated[
+    dict[Annotated[str, Field(max_length=40)], Annotated[str, Field(max_length=2000)]],
+    Field(max_length=6),
+]
+
+
 class Content(InputModel):
     summary: str = Field(min_length=10, max_length=2000)
     sections: list[Section] = Field(min_length=1, max_length=30)
-    steps: list[dict[str, str]] | None = Field(default=None, max_length=50)
-    endpoints: list[dict[str, str]] | None = Field(default=None, max_length=50)
-    threats: list[dict[str, str]] | None = Field(default=None, max_length=50)
+    steps: list[Row] | None = Field(default=None, max_length=50)
+    endpoints: list[Row] | None = Field(default=None, max_length=50)
+    threats: list[Row] | None = Field(default=None, max_length=50)
 
 
 class VersionInput(InputModel):

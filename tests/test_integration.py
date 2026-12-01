@@ -227,6 +227,24 @@ def test_content_validation_before_enqueue(client, headers):
     assert response.status_code == 422
 
 
+def test_oversized_row_rejected_before_enqueue(client, headers):
+    response = client.post("/api/documents", headers={**headers["PER-005"], "Idempotency-Key": str(uuid4())}, json={
+        "title": "Documento enorme", "kind": "RUNBOOK", "classification": "INTERNO",
+        "owner_id": "PER-005", "project_id": "PRY-001", "number": "1.0",
+        "expires_at": (datetime.now(timezone.utc) + timedelta(days=10)).isoformat(),
+        "content": {"summary": "Resumen suficientemente largo.", "sections": [{"heading": "Prueba", "body": "Prueba"}],
+                    "steps": [{"title": "Paso", "instruction": "x" * 20_000_000}]},
+    })
+    assert response.status_code == 422
+
+
+def test_markdown_tolerates_rows_of_other_kinds():
+    from backend.wiki import to_markdown
+    text = to_markdown({"title": "Runbook", "document_id": "DOC-X"}, {"number": "1.0", "state": "BORRADOR"},
+                       {"summary": "Resumen", "sections": [], "endpoints": [{"x": "y"}]})
+    assert "## Endpoints" in text
+
+
 @pytest.mark.parametrize("expiration", ["2020-01-01T00:00:00+00:00", "2027-01-01"])
 def test_invalid_expiration(client, headers, expiration):
     response = client.post("/api/documents", headers={**headers["PER-005"], "Idempotency-Key": str(uuid4())}, json={
@@ -369,6 +387,15 @@ def test_login_is_rate_limited(client):
     body = {"person_id": "PER-" + uuid4().hex[:8], "password": "incorrecta"}
     assert [client.post("/api/auth/login", json=body).status_code for _ in range(5)] == [401] * 5
     assert client.post("/api/auth/login", json=body).status_code == 429
+
+
+def test_forwarded_ip_cannot_be_spoofed():
+    from uvicorn.middleware.proxy_headers import _TrustedHosts
+    from backend.launch import TRUSTED_PROXIES
+    trusted = _TrustedHosts(TRUSTED_PROXIES)
+    assert "172.18.0.1" in trusted  # pasarela de Docker
+    # el cliente inventa 1.2.3.4; Tailscale añade la IP real a la derecha
+    assert trusted.get_trusted_client_host("1.2.3.4, 100.101.102.103") == "100.101.102.103"
 
 
 def test_repo_url_is_validated():

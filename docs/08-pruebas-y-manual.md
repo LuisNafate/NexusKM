@@ -40,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File scripts/test.ps1
 powershell -ExecutionPolicy Bypass -File scripts/stop.ps1
 ```
 
-`test.ps1` detiene temporalmente la app, ejecuta pytest en un contenedor aislado del servidor pero conectado a las tres bases y reinicia la app en finally. Esto evita que el worker normal consuma el evento de fallo parcial durante el test. No ejecutar durante una edición de usuario. Las pruebas crean IDs propios y limpian solo esos registros; conservan el seed y la demostración UI.
+`test.ps1` levanta un proyecto Compose aparte (`nexuskm-test`, con `compose.test.yaml`) con volúmenes vacíos y sin puertos de host, ejecuta pytest contra esas tres bases nuevas y las elimina en finally con `down -v`. No detiene la app ni toca los datos de la organización, así que puede ejecutarse con usuarios conectados. La carga inicial se crea en cada ejecución.
 
 Si Docker no responde, abre Docker Desktop y espera el motor. Si un puerto está ocupado, cambia su variable antes de arrancar. Ante 202 o aviso pendiente, usa PER-004 en el panel de sincronización o espera el worker; no recrees el documento. Si hay 409 por revisión, recarga. Si expiró el token, inicia sesión otra vez. Los logs no deben copiarse con secretos de configuración.
 

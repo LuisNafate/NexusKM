@@ -222,6 +222,13 @@
       "padre": "operacion",
       "ruta": "instalar.cmd",
       "nota": "ejecuta scripts/install.ps1"
+    },
+    {
+      "id": "pruebas.aisladas",
+      "tipo": "infra",
+      "padre": "operacion",
+      "ruta": "compose.test.yaml",
+      "nota": "proyecto nexuskm-test con volúmenes propios; lo usa scripts/test.ps1"
     }
   ],
   "relaciones": [
@@ -322,11 +329,6 @@
     },
     {
       "desde": "wiki",
-      "hacia": "deepwiki",
-      "tipo": "LEE_CACHE_Y_SOLICITA_GENERACION"
-    },
-    {
-      "desde": "wiki",
       "hacia": "servicio",
       "tipo": "CREA_BORRADOR_VIA"
     },
@@ -364,6 +366,16 @@
       "desde": "instalador",
       "hacia": "tailscale",
       "tipo": "OFRECE_COMPARTIR"
+    },
+    {
+      "desde": "pruebas.aisladas",
+      "hacia": "compose",
+      "tipo": "EXTIENDE"
+    },
+    {
+      "desde": "wiki",
+      "hacia": "deepwiki",
+      "tipo": "LEE_CACHE_Y_SOLICITA_GENERACION"
     }
   ]
 }

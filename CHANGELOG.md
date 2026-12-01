@@ -1,5 +1,14 @@
 # Cambios de NexusKM
 
+## 2026-12-01
+
+- Auditoría del repositorio: límites en filas `steps`/`endpoints`/`threats` (un valor gigante ya no deja el documento bloqueado en el outbox).
+- Límite de login con la IP real detrás de Tailscale (`forwarded_allow_ips` solo para redes privadas, sin aceptar una IP inventada en `X-Forwarded-For`); antes todas las peticiones compartían la IP de la pasarela de Docker.
+- Exportación Markdown tolera filas de arreglos ajenos al tipo (antes 500).
+- `scripts/test.ps1` usa un proyecto Compose aislado (`compose.test.yaml`) y ya no toca la instalación real.
+- deepwiki-open fijado a un commit; lista de solicitudes en una sola consulta con tope de 200.
+- Se retira `scripts/setup_env.py` (duplicaba la generación de `.env` de `start.ps1`).
+
 ## 2026-11-21
 
 - Integración funcional de PostgreSQL, MongoDB y Neo4j con FastAPI e interfaz web.

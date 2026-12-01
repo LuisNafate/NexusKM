@@ -1,0 +1,11 @@
+# Proyecto de pruebas aislado: volúmenes propios y sin puertos de host, para no tocar los datos de la organización.
+# Uso: scripts/test.ps1 (docker compose -p nexuskm-test -f compose.yaml -f compose.test.yaml ...)
+services:
+  postgres:
+    ports: !reset []
+  mongo:
+    ports: !reset []
+  neo4j:
+    ports: !reset []
+  app:
+    ports: !reset []
